@@ -160,7 +160,7 @@ class ListenerService : Service() {
                 }
             }
             setStatus("${outcome.message} Retrying…")
-            delay(backoffMs)
+            CompanionLink.waitBeforeRetry(backoffMs) // longer while the companion laptop is gone, cut short when it's back
             backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
         }
     }

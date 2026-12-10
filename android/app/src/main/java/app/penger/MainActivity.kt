@@ -217,6 +217,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                         Text("${paired.host}:${paired.port}", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                CompanionCard(resumeTick)
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Notes & to-do lists", style = MaterialTheme.typography.titleMedium)
@@ -256,7 +257,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                                 else setReceiving(on)
                             })
                         }
-                        if (receiving) {
+                        if (receiving && !CompanionLink.exempt(context)) {
                             Text(
                                 "To keep this connected, set Battery to “Unrestricted” for Penger.",
                                 style = MaterialTheme.typography.bodySmall,

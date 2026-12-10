@@ -38,6 +38,13 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Do Not Disturb with the laptop: only used once the user allows it in Android's settings. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- The laptop as a companion device: kept out of battery optimisation, woken when the laptop is back.
+         All normal permissions; they take effect only once the user picks the laptop in Android's picker. -->
+    <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_USE_DATA_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
 
     <application
         android:allowBackup="false"
@@ -115,6 +122,16 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Told by Android when the companion laptop appears or leaves (Android 12+) -->
+        <service
+            android:name=".PengerCompanionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.companion.CompanionDeviceService" />
+            </intent-filter>
+        </service>
 
         <!-- "Was that you?": the Lock it now / It was me buttons -->
         <receiver

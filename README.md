@@ -113,6 +113,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 2. In the Penger app on the phone, tap **Scan QR code**.
 3. On the phone, turn on **Receive from laptop**, then whichever features you want: notification
    mirroring, texts, calls, proximity, unlock.
+4. If the phone offers **Keep Penger connected**, tap **Choose laptop** and pick the laptop (it must
+   be paired with the phone over Bluetooth). Android then keeps Penger running without you changing
+   its battery settings. See [Keeping Penger running](docs/companion.md).
 
 The QR code is a password for your laptop: it closes by itself after five minutes, and nobody else
 should photograph it.
