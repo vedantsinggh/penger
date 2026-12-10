@@ -42,3 +42,20 @@ permission.
 
 Nothing leaves the device that recorded it. The laptop's recording is on by default;
 `penger lastseen off` stops it.
+
+## At my desk, on my way out
+
+On the bus you think "reply to the landlord when I'm at my desk". Share it from any app to **At my
+desk**: it lands in an **Inbox** list as `- [ ] reply to the landlord @desk`, saved on the phone
+first and synced like any note.
+
+- **@desk** items in any note or list pop up on the laptop when you arrive with the phone (its beacon
+  comes near, or you unlock with it beside you) and touch the keyboard. Each has a **Done** button
+  that ticks it off in the Markdown file; the phone gets the change at the next sync.
+- **@out** items show on the phone when you leave the laptop: when the laptop sees the phone walk
+  away, when the laptop's beacon disappears (with **Laptop left behind** on), or when the connection
+  ends after a while together. They come from the phone's own copy of the notes.
+- Each shows at most once every half hour. Only open items you tagged yourself ever show.
+
+On by default. Laptop: `penger desk-todos on|off` or **Settings → Around you**; phone: **@out
+to-dos when I leave** on the **Around you** card.

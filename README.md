@@ -57,6 +57,7 @@ away.
 | **Phone files** | Browse a folder you share from the phone as **Phone** in Files or Dolphin, over the existing connection; the phone never listens on the network. Read-only unless you allow changes on both sides. Off by default: see [Phone files](docs/phone-files.md). |
 | **Laptop left behind** | Walk away from the laptop anywhere but Home and the phone says so. The laptop sends a small beacon; the phone's Bluetooth chip watches for it without waking the phone. Off by default: see [Around you](docs/around-you.md). |
 | **Last seen** | Each device remembers when it last saw the other; the laptop also notes the Wi-Fi network and signal, the phone optionally its rough location (off by default). Kept only on the device. See [Around you](docs/around-you.md#last-seen). |
+| **At my desk, on my way out** | To-dos tagged `@desk` pop up on the laptop when you sit down, `@out` ones on the phone when you leave. Share anything to **At my desk** on the phone to add it. See [Around you](docs/around-you.md#at-my-desk-on-my-way-out). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -216,6 +217,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger phone-files [on\|off\|write on\|off\|open\|close]` | Browse the phone's shared folder in the file manager (off by default; changes off too). See [Phone files](docs/phone-files.md) |
 | `penger left-behind [on\|off]` | Warn on the phone when you leave the laptop behind, away from Home (off by default). See [Around you](docs/around-you.md) |
 | `penger lastseen [on\|off]` | When and where the laptop last saw the phone (recording is on by default) |
+| `penger desk-todos [on\|off]` | Show `@desk` to-dos when you sit down at the laptop (on by default) |
 
 ---
 

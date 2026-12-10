@@ -135,7 +135,9 @@ object LeftBehind {
                 prefs.edit().putLong("left_behind_found_at", 0L).apply()
                 LastSeen.record(context, "bluetooth")
                 val asleep = prefs.getLong("left_behind_sleep_at", 0L) >= foundAt
-                if (asleep || !enabled(context) || prefs.getString("laptop_place", "") == "home") return
+                if (asleep) return
+                OutTodos.leaving(context)
+                if (!enabled(context) || prefs.getString("laptop_place", "") == "home") return
                 alert(context, Store(context).load()?.name ?: "your laptop")
             }
         }

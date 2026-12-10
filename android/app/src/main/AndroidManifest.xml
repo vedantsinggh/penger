@@ -210,6 +210,21 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Share sheet target: "At my desk" adds the text to the Inbox list as an @desk to-do -->
+        <activity
+            android:name=".DeskInboxActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="At my desk"
+            android:noHistory="true"
+            android:theme="@style/Theme.Penger.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Share sheet target: "Send to laptop" -->
         <activity
             android:name=".ShareActivity"

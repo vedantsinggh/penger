@@ -36,17 +36,19 @@ import kotlinx.coroutines.launch
  */
 object Around {
     /** Event types from the laptop that these features handle. */
-    val EVENTS = setOf("left-behind")
+    val EVENTS = setOf("left-behind", "phone-left")
 
     fun onEvent(context: Context, type: String, value: String) {
         when (type) {
             "left-behind" -> LeftBehind.onLaptop(context, value)
+            "phone-left" -> OutTodos.leaving(context) // the laptop saw this phone walk away
         }
     }
 
     /** The connection to the laptop just came up. Runs off the connection thread. */
     fun connected(context: Context, scope: CoroutineScope, pairing: Pairing) {
         wasConnected = true
+        connectedAt = System.currentTimeMillis()
         scope.launch { runCatching { LeftBehind.ask(context, pairing) } }
     }
 
@@ -55,9 +57,14 @@ object Around {
         if (!wasConnected) return
         wasConnected = false
         LastSeen.record(context, "connection")
+        // out of reach after a while together, and not because the laptop went to sleep: you're leaving
+        val now = System.currentTimeMillis()
+        val sleptAt = context.getSharedPreferences("penger", Context.MODE_PRIVATE).getLong("left_behind_sleep_at", 0L)
+        if (now - connectedAt >= 5 * 60_000L && now - sleptAt > 120_000L) OutTodos.leaving(context)
     }
 
     @Volatile private var wasConnected = false
+    @Volatile private var connectedAt = 0L
 
     /** The service's five-second tick: keeps Android's background scan in step with the switch. */
     fun tick(context: Context, running: Boolean) {
@@ -72,6 +79,7 @@ fun AroundCard(resumeTick: Int) {
     val scope = rememberCoroutineScope()
     var leftBehind by remember(resumeTick) { mutableStateOf(LeftBehind.enabled(context)) }
     var note by remember { mutableStateOf<String?>(null) }
+    var outTodos by remember(resumeTick) { mutableStateOf(OutTodos.enabled(context)) }
     var withLocation by remember(resumeTick) { mutableStateOf(LastSeen.withLocation(context)) }
     val status by ListenerState.status.collectAsState()
     val lastSeen = remember(resumeTick, status) { LastSeen.describe(context, status.startsWith("Connected")) }
@@ -91,13 +99,22 @@ fun AroundCard(resumeTick: Int) {
                     "When you walk away from the laptop anywhere but Home, this phone says so. Mark your home " +
                         "Wi-Fi on the laptop: penger place home. The laptop sends a small Bluetooth beacon for it."
                 } else "This phone can't watch for the laptop's beacon in the background without using up its battery.",
+                enabled = LeftBehind.supported(context) || leftBehind,
             ) {
                 leftBehind = it
                 if (it && !LeftBehind.permitted(context)) scanPermission.launch(Manifest.permission.BLUETOOTH_SCAN)
                 scope.launch { note = LeftBehind.setEnabled(context, it) }
             }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text("Laptop: ${lastSeen ?: "not seen yet"}", style = MaterialTheme.typography.bodyMedium)
+            AroundSwitch(
+                "@out to-dos when I leave", outTodos,
+                "Open items tagged @out in your notes show here when you walk away from the laptop. Share " +
+                    "something to “At my desk” and it pops up on the laptop when you next sit down.",
+            ) {
+                outTodos = it
+                OutTodos.setEnabled(context, it)
+            }
+            Text("Laptop:${lastSeen ?: "not seen yet"}", style = MaterialTheme.typography.bodyMedium)
             lastPlace?.let { geo ->
                 TextButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(geo))) }

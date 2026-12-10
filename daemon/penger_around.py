@@ -36,6 +36,10 @@ class Around:
         """A LOOP_HOOKS entry: runs once on the service's signal loop."""
         from gi.repository import GLib
         self._start_left_behind(context)
+        import penger_tagged
+        self.features["desk_todos"] = penger_tagged.DeskTodos(
+            self.conf, self.moments, self.events, self.notify_call, self.publish, self.open_app,
+            idle_seconds=lambda: self.desktop().idle_seconds(), log=_log)
         # Places is made by another loop hook: subscribe once the loop runs, when every hook is done
         source = GLib.idle_source_new()
         source.set_callback(lambda *_: self._follow_places() and False)

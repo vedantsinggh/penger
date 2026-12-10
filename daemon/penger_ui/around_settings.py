@@ -41,6 +41,10 @@ def groups():
                  "When and on which Wi-Fi network the laptop last saw the phone, and how strong its signal was. "
                  "Kept only on this laptop. Also: penger lastseen.", "last-seen-off", on_when_present=False),
         _last_seen_row(),
+        flag_row("@desk to-dos when I sit down",
+                 "Open items tagged @desk in your notes and lists pop up when you arrive with the phone, each with "
+                 "a Done button. Items tagged @out show on the phone when you leave.", "desk-todos-off",
+                 on_when_present=False),
     ]
     for row in rows:
         group.add(row)
