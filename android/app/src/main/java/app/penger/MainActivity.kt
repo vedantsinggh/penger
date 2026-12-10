@@ -78,23 +78,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ThemePrefs.load(this)
         val store = Store(this)
         if (store.listenEnabled && store.load() != null) ListenerService.start(this)
         setContent { PengerTheme { PengerScreen(store, resumeTick.intValue) } }
     }
-}
-
-@Composable
-private fun PengerTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    MaterialTheme(colorScheme = colors, content = content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -592,6 +580,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                         }
                     }
                 }
+                add("Automation & extras", "theme look appearance colors dark night ice accent") { ThemeCard() }
                 add("Connection", "test connection unpair disconnect") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(
