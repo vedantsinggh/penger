@@ -1,4 +1,4 @@
-"""Settings groups for the battery and media features, kept apart from settings.py so each stays small.
+"""Settings groups for the battery and call media features, kept apart from settings.py so each stays small.
 
 groups() builds them; every row has refresh(), called whenever the Settings page is shown.
 """
@@ -21,4 +21,10 @@ def groups():
     ]
     for row in rows:
         battery.add(row)
-    return [battery], rows
+    calls = Adw.PreferencesGroup(title="Calls", description="Needs “Calls on the laptop” on in the phone app.")
+    media = flag_row("Pause music and videos during calls",
+                     "Pauses what's playing on the laptop when the phone rings, and resumes it when the call "
+                     "ends. Only what Penger paused is resumed.", "media-pause-off", on_when_present=False)
+    calls.add(media)
+    rows.append(media)
+    return [battery, calls], rows
