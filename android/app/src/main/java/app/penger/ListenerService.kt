@@ -45,6 +45,8 @@ class ListenerService : Service() {
     private var beaconJob: Job? = null
     private lateinit var beacon: Beacon
     private lateinit var hotspotWatcher: HotspotWatcher
+    private lateinit var reverseHotspot: ReverseHotspot
+    private lateinit var offlineBeacon: Beacon
     private lateinit var callWatcher: CallBridge.Watcher
     private lateinit var batteryWatcher: BatteryBridge.Watcher
     private lateinit var smsCodes: LoginCodes.SmsWatcher
@@ -76,6 +78,8 @@ class ListenerService : Service() {
         if (beaconJob == null) {
             beacon = Beacon(applicationContext)
             hotspotWatcher = HotspotWatcher(applicationContext)
+            reverseHotspot = ReverseHotspot(applicationContext)
+            offlineBeacon = Beacon(applicationContext, Beacon.ROLE_PHONE_OFFLINE)
             callWatcher = CallBridge.Watcher(applicationContext, scope)
             batteryWatcher = BatteryBridge.Watcher(applicationContext, scope)
             smsCodes = LoginCodes.SmsWatcher(applicationContext)
@@ -92,6 +96,7 @@ class ListenerService : Service() {
                         reachable = ListenerState.status.value.startsWith("Connected"),
                     )
                     beacon.sync(store.proximityEnabled && store.listenEnabled, store.load()?.token)
+                    offlineBeacon.sync(reverseHotspot.sync(store.shareInternet && store.listenEnabled, token), token)
                     delay(BEACON_TICK_MS)
                 }
             }
@@ -102,6 +107,8 @@ class ListenerService : Service() {
     override fun onDestroy() {
         if (::beacon.isInitialized) beacon.stop()
         if (::hotspotWatcher.isInitialized) hotspotWatcher.stop()
+        if (::offlineBeacon.isInitialized) offlineBeacon.stop()
+        if (::reverseHotspot.isInitialized) reverseHotspot.release()
         if (::callWatcher.isInitialized) callWatcher.stop()
         if (::batteryWatcher.isInitialized) batteryWatcher.stop()
         if (::smsCodes.isInitialized) smsCodes.stop()

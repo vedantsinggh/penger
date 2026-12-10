@@ -61,6 +61,15 @@ class NetworkWatch:
         """The phone just connected: maybe over the phone's hotspot, which is how we learn which network that is."""
         self.invoke(self.changed)
 
+    def phone_needs_internet(self):
+        """The phone's "I have no internet" beacon was heard (from the presence thread)."""
+        def tell():
+            for feature in self.features:
+                if hasattr(feature, "phone_needs_internet"):
+                    feature.phone_needs_internet()
+            self.changed()  # refresh the snapshot
+        self.invoke(tell)
+
     # ---- the network thread ---------------------------------------------------------------
     def after(self, ms, fn):
         return hotspot._after(self._ctx, ms, fn)

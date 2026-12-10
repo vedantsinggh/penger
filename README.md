@@ -35,6 +35,7 @@ away.
 | **Wi-Fi passwords** | Send a Wi-Fi network the laptop knows, password included, to the phone. The phone asks before saving it. See [Sharing Wi-Fi](docs/wifi-sharing.md). |
 | **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch; the laptop joins the moment it's on. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
 | **Data saver** | On the phone's hotspot, the laptop marks the connection metered and pauses automatic updates, Flatpak update timers and Syncthing, then resumes them when it leaves. The app and tray show the data used. On by default: see [Connectivity](docs/connectivity.md#data-saver-on-the-phones-hotspot). |
+| **Internet for the phone** | When the phone has no internet and the laptop is online through Ethernet or a second Wi-Fi card, the laptop starts a private hotspot and the phone joins it by itself. The password is worked out on each device from the pairing secret, never sent. Off by default: see [Connectivity](docs/connectivity.md#using-the-laptops-internet-on-the-phone). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -166,6 +167,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger wifi [share [ssid]]` | List saved Wi-Fi networks, or send one to the phone |
 | `penger hotspot network [<name>\|auto]` | Which saved Wi-Fi is the phone's hotspot (learned by itself) |
 | `penger datasaver [on\|off]` | Save the phone's data while on its hotspot |
+| `penger share-internet [on\|off]` | Start a hotspot for the phone when it has no internet |
 
 ---
 

@@ -20,6 +20,7 @@ CLI command: penger
   penger hotspot network [<name>|auto]
                                     show or pick which saved Wi-Fi is the phone's hotspot
   penger datasaver [on|off]         save the phone's data while on its hotspot (default on)
+  penger share-internet [on|off]    start a hotspot for the phone when it has no internet (default off)
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -183,7 +184,8 @@ NETWORK = None                               # the running penger_network.Networ
 
 def proximity_enabled():
     # anything that needs to know where the phone is also needs the beacon listener
-    return PROXIMITY_ON_FLAG.exists() or autolock_enabled() or (CONF / "unlock-on").exists()
+    return (PROXIMITY_ON_FLAG.exists() or autolock_enabled() or (CONF / "unlock-on").exists()
+            or (CONF / "reverse-hotspot-on").exists())
 
 
 def clip_sync_enabled():
@@ -1666,9 +1668,11 @@ def start_network(token):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import penger_datasaver
     import penger_network
+    import penger_reverse
     NETWORK = penger_network.NetworkWatch(
         CONF, token, phone_address=HUB.address, log=lambda msg: print(msg, file=sys.stderr, flush=True),
-        features=[lambda w: penger_datasaver.DataSaver(CONF, w.nm, w.log)])
+        features=[lambda w: penger_datasaver.DataSaver(CONF, w.nm, w.log),
+                  lambda w: penger_reverse.ReverseHotspot(CONF, token, w.nm, w.after, w.log)])
     NETWORK.start()
 
 
@@ -1683,6 +1687,7 @@ def presence_supervisor(token):
         wanted = proximity_enabled()
         if wanted and PRESENCE is None:
             PRESENCE = penger_presence.Presence(token)
+            PRESENCE.on_offline_request = lambda: NETWORK and NETWORK.phone_needs_internet()
             PRESENCE.start()
         elif not wanted and PRESENCE is not None:
             PRESENCE.stop()
@@ -2093,6 +2098,9 @@ def main():
     elif cmd == "datasaver":
         flag_setting("Data saver on the phone's hotspot", CONF / "datasaver-off", sys.argv[2:],
                      "penger_daemon.py datasaver")
+    elif cmd == "share-internet":
+        import penger_reverse
+        report(penger_reverse.command(CONF, sys.argv[2:]))
     elif cmd == "call":
         call_command("dial", sys.argv[2:])
     elif cmd == "audio":

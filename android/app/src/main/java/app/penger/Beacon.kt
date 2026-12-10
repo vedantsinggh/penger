@@ -21,7 +21,7 @@ import javax.crypto.spec.SecretKeySpec
  * and because the tag changes every 30 seconds nobody can follow the phone around by it. It carries
  * no name, no address you could use, and no data: it only proves "the phone is here".
  */
-class Beacon(private val context: Context) {
+class Beacon(private val context: Context, private val role: Int = ROLE_PHONE) {
     private var callback: AdvertiseCallback? = null
     private var currentCounter = -1L
 
@@ -45,7 +45,7 @@ class Beacon(private val context: Context) {
         val data = AdvertiseData.Builder()
             .setIncludeDeviceName(false)
             .setIncludeTxPowerLevel(false)
-            .addManufacturerData(COMPANY_ID, payload(token, counter))
+            .addManufacturerData(COMPANY_ID, payload(token, counter, role))
             .build()
         val started = object : AdvertiseCallback() {
             override fun onStartFailure(errorCode: Int) {
@@ -79,6 +79,7 @@ class Beacon(private val context: Context) {
         const val VERSION = 1
         const val ROLE_PHONE = 1
         const val ROLE_LAPTOP = 2
+        const val ROLE_PHONE_OFFLINE = 3     // "I have no internet": asks the laptop to share its own
         private const val WINDOW_SECONDS = 30L
 
         private fun hmac(key: ByteArray, message: ByteArray): ByteArray =
@@ -96,10 +97,10 @@ class Beacon(private val context: Context) {
             }
         }
 
-        fun payload(token: String, counter: Long): ByteArray {
-            val message = ByteBuffer.allocate(9).put(ROLE_PHONE.toByte()).putLong(counter).array()
+        fun payload(token: String, counter: Long, role: Int = ROLE_PHONE): ByteArray {
+            val message = ByteBuffer.allocate(9).put(role.toByte()).putLong(counter).array()
             val tag = hmac(beaconKey(token), message).copyOf(8)
-            return byteArrayOf(VERSION.toByte(), ROLE_PHONE.toByte()) + tag
+            return byteArrayOf(VERSION.toByte(), role.toByte()) + tag
         }
     }
 }

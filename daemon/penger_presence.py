@@ -18,6 +18,8 @@ import time
 COMPANY_ID = 0xFFFF      # Bluetooth SIG "reserved for internal use / testing"
 VERSION = 1
 ROLE_PHONE, ROLE_LAPTOP = 1, 2
+ROLE_PHONE_OFFLINE = 3   # the phone has no internet and asks to share the laptop's (penger_reverse)
+ROLES = (ROLE_PHONE, ROLE_LAPTOP, ROLE_PHONE_OFFLINE)
 WINDOW_SECONDS = 30
 
 # RSSI in dBm, higher is closer. Laptops differ a lot: a phone right beside one KDE laptop read -65 to
@@ -42,7 +44,7 @@ def beacon_payload(key, role, now=None):
 
 def verify_beacon(key, data, now=None):
     """Returns the role if [data] is a genuine beacon from the paired device, else None."""
-    if len(data) != 10 or data[0] != VERSION or data[1] not in (ROLE_PHONE, ROLE_LAPTOP):
+    if len(data) != 10 or data[0] != VERSION or data[1] not in ROLES:
         return None
     counter = int((now if now is not None else time.time()) // WINDOW_SECONDS)
     for c in (counter - 1, counter, counter + 1):  # tolerate a little clock difference
@@ -65,6 +67,8 @@ class Presence:
         self._thread = None
         self._stop = threading.Event()
         self.error = None
+        self.on_offline_request = None                 # called (from this thread) when the phone asks for internet
+        self._asked_at = -1e9
 
     # ---- reading the state ----------------------------------------------------------
     def snapshot(self):
@@ -107,9 +111,13 @@ class Presence:
         with self._lock:
             if manufacturer is not None:
                 data = manufacturer.get(COMPANY_ID)
-                if data is not None and verify_beacon(self._key, bytes(data)) == ROLE_PHONE:
+                role = verify_beacon(self._key, bytes(data)) if data is not None else None
+                if role == ROLE_PHONE:
                     self._verified[path] = now
                     self._last_seen = now
+                elif role == ROLE_PHONE_OFFLINE and now - self._asked_at >= 10 and self.on_offline_request:
+                    self._asked_at = now  # tell at most every 10 s; the beacon repeats many times a second
+                    self.on_offline_request()
             if rssi is not None:
                 self._rssi[path] = rssi
             # a reading counts only for a device whose beacon verified recently

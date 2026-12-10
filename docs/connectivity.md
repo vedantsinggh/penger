@@ -1,11 +1,12 @@
-# Connectivity: networks, Bluetooth and the hotspot request
+# Connectivity: networks, Bluetooth and hotspots
 
 ## Which network Penger needs
 
 The phone and the laptop must be on the **same local network**. Either of these works:
 
 - both on the same Wi-Fi network, or
-- the laptop connected to the phone's hotspot (the phone and the laptop are then on one network).
+- the laptop connected to the phone's hotspot, or the phone connected to the laptop's (the two are
+  then on one network).
 
 The phone finds the laptop through mDNS: the laptop announces `_penger._tcp` through Avahi, and the
 phone looks for it with Android's `NsdManager` (`android/app/src/main/java/app/penger/Discovery.kt`).
@@ -28,6 +29,7 @@ These features use Bluetooth, not Wi-Fi:
 - **Lock and unlock by distance.** The phone sends a Bluetooth LE beacon; the laptop measures how
   near it is.
 - **The hotspot request** (below). The laptop sends a Bluetooth LE beacon of its own.
+- **Asking the laptop for internet** (below). The phone sends a second beacon while it has none.
 - **Call audio** through the laptop, after the phone is paired with the laptop over Bluetooth once.
 
 Notes and to-do lists stay editable on both devices while they are apart. They sync as soon as the
@@ -131,3 +133,57 @@ system-wide timer, cannot be paused this way; most of them already skip metered 
 The app's Settings and the tray menu show how much data the laptop has used on the hotspot since it
 joined. Penger reads the interface's counters only when the app or tray asks, so counting costs
 nothing in between.
+
+## Using the laptop's internet on the phone
+
+The other way round: when the phone has no internet (no signal, or out of mobile data) but the
+laptop is online, the laptop can start a private Wi-Fi hotspot that the phone joins by itself. It is
+off by default on both devices.
+
+### Set it up once
+
+1. **On the phone:** in the Penger app, switch on **Use the laptop's internet**. Allow the Bluetooth
+   permission when Android asks. Shortly after, Android asks whether to allow Penger's suggested
+   Wi-Fi networks: allow it. This is the only time you are asked.
+2. **On the laptop:** run `penger share-internet on`, or in the app's Settings switch on **Share
+   this laptop's internet with my phone**. The laptop then listens for the phone's Bluetooth beacon
+   (as it does for lock and unlock).
+
+### What happens each time
+
+1. The phone loses internet. Android tells Penger at once (no polling), and the phone broadcasts a
+   Bluetooth beacon that asks for internet, for up to 15 minutes.
+2. If the laptop is close and online, it starts a Wi-Fi hotspot through NetworkManager's shared
+   mode.
+3. Android sees the network it was told about and joins it. The phone is now online, and because it
+   is on the laptop's network, it also connects to Penger.
+4. The laptop stops the hotspot when nobody has used it for 5 minutes, when it loses its own
+   internet, or when you switch the feature off. NetworkManager forgets the hotspot as soon as it
+   stops: it is never saved.
+
+### How the phone knows the password
+
+Nothing is sent. Both devices work out the network name (`Penger-` and four letters) and a
+24-character WPA2 password from the pairing secret and the current date. Only your phone and your
+laptop know the secret, so only they can work out the password, and both change every day. The
+phone keeps the networks for yesterday, today and tomorrow, so a hotspot started near midnight, or a
+clock that is a little off, still matches. Pairing again (`penger forget`) changes them all.
+
+### Requirements
+
+- **The laptop must be online through something other than the Wi-Fi card it shares with**:
+  Ethernet, USB tethering, or a second Wi-Fi card. A card cannot be connected to a network and run a
+  hotspot for the phone at the same time here, and switching it over would cut the laptop off.
+  Penger checks this and shows the reason in Settings when it cannot share.
+- The laptop's Wi-Fi card must support access point mode. Most do; Penger asks NetworkManager.
+- Wi-Fi must be on on the phone. If the phone is already connected to another Wi-Fi network that
+  has no internet, Android may stay on it.
+- Bluetooth on, on both devices.
+- Starting a shared hotspot may ask for your password on some systems, depending on their
+  NetworkManager permissions. On a normal desktop session it does not.
+
+### Privacy
+
+The phone's "no internet" beacon uses the same tagged format as its proximity beacon: it changes
+every 30 seconds and only your laptop recognises it. The phone sends it only while it has no
+internet, and stops after 15 minutes.

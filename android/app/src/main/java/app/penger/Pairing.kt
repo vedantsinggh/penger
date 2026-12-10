@@ -71,6 +71,11 @@ class Store(context: Context) {
         get() = prefs.getBoolean("hotspot_help", false)
         set(value) = prefs.edit().putBoolean("hotspot_help", value).apply()
 
+    /** Ask the laptop to share its internet when the phone has none. Off until the user turns it on. */
+    var shareInternet: Boolean
+        get() = prefs.getBoolean("share_internet", false)
+        set(value) = prefs.edit().putBoolean("share_internet", value).apply()
+
     /** Broadcast the proximity beacon (for lock/unlock and hotspot help). Off until the user turns it on. */
     var proximityEnabled: Boolean
         get() = prefs.getBoolean("proximity", false)

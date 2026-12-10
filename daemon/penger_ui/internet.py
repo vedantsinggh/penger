@@ -29,9 +29,18 @@ class InternetRows:
         group.add(self._saver)
         self._usage = Adw.ActionRow(title="On my phone's hotspot", visible=False)
         group.add(self._usage)
+        self._share = flag_row("Share this laptop's internet with my phone",
+                               "When your phone has no internet and asks over Bluetooth, the laptop starts a "
+                               "private hotspot for it. Only while the laptop is online through Ethernet, USB or "
+                               "a second Wi-Fi card. Needs “Use the laptop's internet” on in the phone app.",
+                               "reverse-hotspot-on", on_when_present=True)
+        group.add(self._share)
+        self._sharing = Adw.ActionRow(title="Sharing", visible=False)
+        group.add(self._sharing)
 
     def shown(self):
         self._saver.refresh()
+        self._share.refresh()
         if self._loading:
             return
         self._loading = True
@@ -75,3 +84,8 @@ class InternetRows:
             if net.get("datasaver_paused"):
                 parts.append("paused: " + ", ".join(net["datasaver_paused"]))
             self._usage.set_subtitle(escape(". ".join(parts)))
+        note = (f"Sharing with your phone on {net['sharing_ssid']}" if net.get("sharing")
+                else net.get("sharing_problem"))
+        self._sharing.set_visible(bool(note))
+        if note:
+            self._sharing.set_subtitle(escape(note))
