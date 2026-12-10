@@ -100,6 +100,21 @@ object MediaRemote {
 
     // ---- laptop -> phone ----------------------------------------------------------------------
     private var session: MediaSession? = null
+
+    /** When another app's media last changed state (e.g. an Instagram reel muted or unmuted). */
+    @Volatile private var otherMediaChangedAt = 0L
+
+    /**
+     * Only play/pause the laptop when a person asked for it: from the media controls in the shade or on
+     * the lock screen, a headset, or Penger itself. Android also sends pause/play to this session when
+     * another app takes or drops audio (a reel being unmuted or muted), and that must not touch the laptop.
+     */
+    private fun userCommand(s: MediaSession?, context: Context): Boolean {
+        if (android.os.SystemClock.elapsedRealtime() - otherMediaChangedAt < 1500) return false
+        val caller = s?.currentControllerInfo?.packageName ?: return true
+        return caller == context.packageName || caller == "com.android.systemui" ||
+            caller == "com.android.bluetooth" || caller.startsWith("com.google.android.bluetooth")
+    }
     private var art: Bitmap? = null
     private var artTrack = ""
 
@@ -128,8 +143,8 @@ object MediaRemote {
 
         val s = session ?: MediaSession(context, "PengerLaptop").also {
             it.setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = control(context, "play")
-                override fun onPause() = control(context, "pause")
+                override fun onPlay() { if (userCommand(session, context)) control(context, "play") }
+                override fun onPause() { if (userCommand(session, context)) control(context, "pause") }
                 override fun onSkipToNext() = control(context, "next")
                 override fun onSkipToPrevious() = control(context, "previous")
                 override fun onStop() = control(context, "stop")
@@ -235,7 +250,10 @@ object MediaRemote {
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { pick(it) }
 
     private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) = reportPhone()
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            otherMediaChangedAt = android.os.SystemClock.elapsedRealtime()
+            reportPhone()
+        }
         override fun onMetadataChanged(metadata: MediaMetadata?) = reportPhone()
         override fun onSessionDestroyed() {
             val m = manager ?: return
