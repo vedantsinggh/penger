@@ -48,6 +48,10 @@ def groups():
         flag_row("Follow the phone's time zone",
                  "When you travel and the phone changes time zone, the laptop asks once and switches too. "
                  "Also: penger timezone always, to switch without asking.", "timezone-on", on_when_present=True),
+        flag_row("Call notes",
+                 "When someone calls who has a note in ~/Notes/Penger/People (named as on the phone), it opens, "
+                 "and the date and length of the call are added after you hang up.", "call-notes-on",
+                 on_when_present=True),
     ]
     for row in rows:
         group.add(row)

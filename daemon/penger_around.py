@@ -36,6 +36,8 @@ class Around:
         """A LOOP_HOOKS entry: runs once on the service's signal loop."""
         from gi.repository import GLib
         self._start_left_behind(context)
+        import penger_callnotes
+        self.features["call_notes"] = penger_callnotes.CallNotes(self.conf, self.events, log=_log)
         import penger_tagged
         self.features["desk_todos"] = penger_tagged.DeskTodos(
             self.conf, self.moments, self.events, self.notify_call, self.publish, self.open_app,

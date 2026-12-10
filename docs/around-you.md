@@ -74,3 +74,19 @@ and **Always switch**.
 - It asks once per new zone; **Always switch** stops the asking.
 
 Off by default: `penger timezone on`, `penger timezone always`, or **Settings → Around you**.
+
+## Call notes
+
+Your accountant calls. Before you answer, the note you keep about her opens on the laptop: the
+reference number, what you talked about last time. You jot in it during the call, and afterwards it
+has a new line: `- 10 Dec 2026 14:02, call, 12 min`.
+
+- Keep one note per person in `~/Notes/Penger/People/`, named as the contact is on the phone
+  (`People/Anna Berg.md`). It opens in your usual Markdown editor. People without a note are left
+  alone; nothing is created for them.
+- Only answered calls are logged. It needs **Calls on the laptop** on in the phone app, so the laptop
+  hears about calls and gets the contact's name.
+- The People folder sits beside your synced notes but isn't synced to the phone (note sync covers
+  only the top folder), so these notes stay on the laptop.
+
+Off by default: `penger call-notes on`, or **Settings → Around you**.
