@@ -34,4 +34,7 @@ def groups():
                       "media-remote-off", on_when_present=False)
     music.add(remote)
     rows.append(remote)
-    return [battery, calls, music], rows
+    from .live_settings import group
+    live, live_rows = group()
+    rows += live_rows
+    return [battery, calls, music, live], rows

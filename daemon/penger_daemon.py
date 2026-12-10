@@ -47,6 +47,8 @@ CLI command: penger
   penger timer <20m|1h30m|90s> [label]
                                     set a timer on the phone (one tap on its notification starts it)
   penger media [on|off]             pause music and videos during phone calls (default on)
+  penger live [on|off|allow|deny|clear]
+                                    the phone's live activities (deliveries, rides, timers) here (default on)
   penger remote [on|off]            media remote both ways: control the phone's and the laptop's music (default on)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -874,6 +876,10 @@ import penger_remote  # noqa: E402
 REMOTE = penger_remote.MediaRemote(CONF, HUB.publish, PhoneNotifications.save_image)  # media remote, both ways
 LOOP_HOOKS.append(REMOTE.loop_hook)
 DISCONNECT_HOOKS.append(REMOTE.phone_disconnected)
+import penger_live  # noqa: E402
+LIVE = penger_live.LiveItems(CONF, PHONE_NOTIFICATIONS._call,  # the phone's ongoing notifications, live
+                             hidden=lambda: PLACES is not None and PLACES.hide_content())
+DISCONNECT_HOOKS.append(LIVE.phone_disconnected)
 
 import penger_ring  # noqa: E402
 RING = penger_ring.LaptopRing(PHONE_NOTIFICATIONS)  # find my laptop
@@ -983,6 +989,7 @@ def watch_notification_actions():
             PROMPTS.closed(desktop_id, reason)
             RING.closed(desktop_id, reason)
             login_codes().closed(desktop_id)
+            LIVE.closed(desktop_id, reason)
 
         def on_token(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, token = params.unpack()  # arrives just before ActionInvoked for the same click
@@ -1571,6 +1578,7 @@ FEATURE_POSTS = {
     "/v1/battery": BATTERY.phone_report,
     "/v1/laptop/ring": RING.request,
     **REMOTE.posts(),
+    "/v1/live": LIVE.report,
 }
 
 
@@ -1615,7 +1623,7 @@ def status_snapshot():
             "call": CALLS.snapshot(), "transfers": TRANSFERS.snapshot(),
             "notifications_version": PHONE_NOTIFICATIONS.version, "notes_synced": NOTES_STATE["synced_at"],
             "battery": BATTERY.snapshot(HUB.connected()),
-            "network": NETWORK.snapshot() if NETWORK else {}}
+            "network": NETWORK.snapshot() if NETWORK else {}, "live": LIVE.snapshot()}
 
 
 def restart_service():

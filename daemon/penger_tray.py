@@ -154,6 +154,13 @@ class PengerTray:
             return f"On the phone's hotspot: {size} used"
         return None
 
+    def live_lines(self):
+        """The phone's live activities (a delivery, a ride, a timer), one line each."""
+        if str(REPO / "daemon") not in sys.path:
+            sys.path.insert(0, str(REPO / "daemon"))
+        from penger_live import lines
+        return lines(self.status)
+
     def ringing(self):
         return time.monotonic() < self._ringing_until
 
@@ -170,6 +177,7 @@ class PengerTray:
             item(1, self.status_text(), kind="label", enabled=False),
             *([item(7, battery, kind="label", enabled=False)] if (battery := self.battery_text()) else []),
             *([item(3, self.network_text(), kind="label", enabled=False)] if self.network_text() else []),
+            *[item(30 + n, line, kind="label", enabled=False) for n, line in enumerate(self.live_lines())],
             item(2, "Open Penger"),
             item(next(sep), "", kind="separator"),
             item(4, "Send Clipboard to Phone", enabled=running),

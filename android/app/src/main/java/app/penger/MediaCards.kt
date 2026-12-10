@@ -67,3 +67,29 @@ fun MediaRemoteCard() {
         }
     }
 }
+
+@Composable
+fun LiveItemsCard() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(LiveItems.enabled(context)) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Live activities on the laptop", style = MaterialTheme.typography.titleMedium)
+                    Text(if (on) "On" else "Off", style = MaterialTheme.typography.bodyMedium)
+                }
+                Switch(checked = on, onCheckedChange = {
+                    on = it
+                    LiveItems.setEnabled(context, it)
+                })
+            }
+            Text(
+                "Ongoing notifications with a progress bar or a clock (a delivery, a ride, a timer, directions) " +
+                    "show on the laptop as one notification that updates in place, and disappear when they end " +
+                    "here. Choose which apps in the laptop's settings. Needs notification access.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}

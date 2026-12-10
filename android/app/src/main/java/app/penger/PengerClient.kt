@@ -56,6 +56,25 @@ object PengerClient {
 
     fun post(p: Pairing, path: String, body: JSONObject): Outcome = request(p, "POST", path, body.toString())
 
+    /** Like [post], and hands back the laptop's JSON answer when it said yes. */
+    fun postForReply(p: Pairing, path: String, body: JSONObject): Pair<Outcome, JSONObject?> {
+        var reply: JSONObject? = null
+        val outcome = guarded(p) {
+            val conn = connect(p, "POST", path, READ_TIMEOUT_MS)
+            try {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                val code = conn.responseCode
+                if (code == 200) reply = runCatching { JSONObject(conn.inputStream.bufferedReader().readText()) }.getOrNull()
+                statusOutcome(p, code)
+            } finally {
+                conn.disconnect()
+            }
+        }
+        return outcome to reply
+    }
+
     /** Posts raw bytes (an image for the laptop's clipboard). */
     fun postBytes(p: Pairing, path: String, bytes: ByteArray, contentType: String): Outcome = guarded(p) {
         val conn = connect(p, "POST", path, STREAM_READ_TIMEOUT_MS)

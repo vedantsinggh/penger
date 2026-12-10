@@ -139,6 +139,7 @@ class ListenerService : Service() {
                     NotesSync.request(applicationContext) // back in reach: catch up on notes
                     if (::batteryWatcher.isInitialized) batteryWatcher.connected()
                     MediaRemote.connected(applicationContext)
+                    LiveItems.connected(applicationContext)
                     Focus.currentForLaptop(applicationContext)?.let { dnd ->
                         scope.launch { PengerClient.post(pairing, "/v1/focus", JSONObject().put("dnd", dnd)) }
                     }

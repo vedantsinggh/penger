@@ -34,6 +34,11 @@ def place(args, report):
     penger_places.command(CONF)(args, report)
 
 
+def live(args, report):
+    import penger_live
+    penger_live.command(CONF)(args, report)
+
+
 def switch(label, flag_name, on_when_present, usage):
     """A command that shows or flips one on/off flag file."""
     def command(args, report):
@@ -54,6 +59,7 @@ COMMANDS = {
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
     "place": place,
+    "live": live,
     "suspend": suspend,
     "remote": switch("The media remote (the phone controls the laptop's music, and the laptop the phone's)",
                      "media-remote-off", False, "remote"),

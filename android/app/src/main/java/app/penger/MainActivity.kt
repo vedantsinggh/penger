@@ -496,6 +496,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                 }
                 BatteryCard()
                 MediaRemoteCard()
+                LiveItemsCard()
                 RingLaptopCard()
                 FocusCard(resumeTick)
                 Card(modifier = Modifier.fillMaxWidth()) {

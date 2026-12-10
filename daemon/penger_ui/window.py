@@ -73,6 +73,8 @@ class PengerWindow(Adw.ApplicationWindow):
         texts.append(self._status_detail)
         self._battery = Gtk.Label(xalign=0, wrap=True, visible=False, css_classes=["dim-label", "caption"])
         texts.append(self._battery)
+        self._live = Gtk.Label(xalign=0, wrap=True, visible=False, css_classes=["caption"])
+        texts.append(self._live)
         header = Gtk.Box(spacing=10)
         header.append(self._dot)
         header.append(texts)
@@ -221,6 +223,10 @@ class PengerWindow(Adw.ApplicationWindow):
         line = battery_line((status or {}).get("battery"))
         self._battery.set_label(line or "")
         self._battery.set_visible(bool(line))
+        from penger_live import lines
+        live = "\n".join(lines(status))
+        self._live.set_label(live)
+        self._live.set_visible(bool(live))
         self._start.set_visible(status is None)
         for page in self._pages.values():
             page.on_status(status)

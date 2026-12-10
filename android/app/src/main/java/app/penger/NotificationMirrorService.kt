@@ -53,6 +53,7 @@ class NotificationMirrorService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         LoginCodes.fromNotification(applicationContext, sbn, appLabel(sbn)) // has its own switch, apart from mirroring
+        LiveItems.onPosted(applicationContext, sbn) // so do live activities
         val store = Store(applicationContext)
         if (!store.mirrorNotifications || !worthMirroring(sbn)) return
         val pairing = store.load() ?: return
@@ -89,6 +90,7 @@ class NotificationMirrorService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        LiveItems.onRemoved(applicationContext, sbn.key)
         synchronized(active) { active.remove(sbn.key) }
         val store = Store(applicationContext)
         if (!store.mirrorNotifications) return
@@ -209,6 +211,10 @@ class NotificationMirrorService : NotificationListenerService() {
         fun invoke(key: String, index: Int, text: String?) {
             instance?.perform(key, index, text)
         }
+
+        /** Every notification on the phone right now, or none if the listener isn't bound. */
+        fun current(): Array<StatusBarNotification> =
+            instance?.let { runCatching { it.activeNotifications }.getOrNull() } ?: emptyArray()
 
         private const val MAX_ACTIVE = 100
         private const val DUPLICATE_WINDOW_MS = 2_000L
