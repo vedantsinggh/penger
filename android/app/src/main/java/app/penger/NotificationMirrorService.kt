@@ -69,6 +69,10 @@ class NotificationMirrorService : NotificationListenerService() {
             if (active.size > MAX_ACTIVE) active.remove(active.keys.first())
         }
 
+        // Out of the laptop's reach (the event stream is down and retrying by itself): don't encode the icons and
+        // try the network, mDNS lookup included, for every notification. Not recorded, so its removal isn't sent either.
+        if (store.listenEnabled && !ListenerState.status.value.startsWith("Connected")) return
+
         // Apps re-post the same notification as progress updates; don't repeat it on the laptop.
         val now = System.currentTimeMillis()
         val last = recent[sbn.key]
