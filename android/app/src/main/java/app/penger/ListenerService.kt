@@ -99,10 +99,13 @@ class ListenerService : Service() {
                         enabled = store.hotspotHelp && store.listenEnabled, token = token,
                         reachable = ListenerState.status.value.startsWith("Connected"),
                     )
-                    beacon.sync(store.proximityEnabled && store.listenEnabled, store.load()?.token)
+                    val beaconWanted = store.proximityEnabled && store.listenEnabled
+                    beacon.sync(beaconWanted, store.load()?.token)
                     offlineBeacon.sync(reverseHotspot.sync(store.shareInternet && store.listenEnabled, token), token)
                     Around.tick(applicationContext, store.listenEnabled)
-                    val timed = store.shareInternet && store.listenEnabled
+                    // a beacon that failed to start (Bluetooth busy, too many advertisers) is retried in
+                    // seconds, not after the idle minute: a silent minute makes the laptop lock
+                    val timed = store.shareInternet && store.listenEnabled || beaconWanted && !beacon.advertising
                     waker.sleep(SettingsWaker.nextTickMs(System.currentTimeMillis(), beacon.advertising || offlineBeacon.advertising, timed))
                 }
             }
