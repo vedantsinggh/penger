@@ -38,6 +38,10 @@ def files(window):
     window.show_page("files")
 
 
+def commands(window):
+    window.open_palette()
+
+
 QUICK = [
     ("send-clipboard", "Send clipboard", "edit-paste-symbolic", send_clipboard),
     ("ring", "Ring phone", "call-start-symbolic", ring),
@@ -45,4 +49,5 @@ QUICK = [
     ("scan", "Scan a document", "scanner-symbolic", scan),
     ("timer", "5 minute timer", "alarm-symbolic", timer),
     ("files", "Send files", "folder-symbolic", files),
+    ("commands", "Commands (Ctrl+K)", "system-search-symbolic", commands),
 ]

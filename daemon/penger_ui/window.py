@@ -136,7 +136,13 @@ class PengerWindow(Adw.ApplicationWindow):
                                            Gtk.CallbackAction.new(lambda *_: self.close() or True)))
         keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>q"),
                                            Gtk.CallbackAction.new(lambda *_: self.close() or True)))
+        keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>k"),
+                                           Gtk.CallbackAction.new(lambda *_: self.open_palette() or True)))
         self.add_controller(keys)
+
+    def open_palette(self):
+        from .palette import open_palette  # built when needed
+        open_palette(self)
 
     # ---- pages -----------------------------------------------------------------------
     def page(self, name):
