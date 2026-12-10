@@ -273,6 +273,9 @@ python3 -I daemon/penger_daemon.py serve     # run the service from the source t
 python3 -I daemon/penger_app.py              # run the app from the source tree
 ```
 
+New features keep Penger nearly free while idle: see [Performance](docs/performance.md) for the
+measured costs and the rules (no polling, no new threads, nothing done for a phone that isn't there).
+
 ### Planned
 
 - A small animated penguin on the desktop that reacts to your phone
