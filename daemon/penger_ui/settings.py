@@ -133,6 +133,8 @@ class SettingsPage(Page):
         wifi_button.connect("clicked", lambda _b: share_dialog(self.window))
         wifi.add_suffix(wifi_button)
         internet.add(wifi)
+        from .internet import InternetRows
+        self._internet = InternetRows(self, internet)
 
         # ---- this desktop ------------------------------------------------------------
         system = Adw.PreferencesGroup(title="This desktop")
@@ -172,6 +174,7 @@ class SettingsPage(Page):
         for row in (self._listen, self._autolock, self._unlock, self._hotspot, self._codes, *self._feature_rows):
             row.refresh()
         self._refresh_unlock()
+        self._internet.shown()
         self._tray.handler_block(self._tray_handler)
         self._tray.set_active(AUTOSTART.exists() or tray_running())
         self._tray.handler_unblock(self._tray_handler)
@@ -205,6 +208,7 @@ class SettingsPage(Page):
             self._pair_dialog.close()  # the phone just connected: pairing worked
             self.window.toast("Phone paired")
         self._was_connected = connected
+        self._internet.on_status(status)
         self._poll_presence()
 
     def _poll_presence(self):

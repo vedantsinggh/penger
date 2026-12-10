@@ -1,0 +1,61 @@
+"""Settings rows for the laptop's internet: which network is the phone's hotspot.
+
+Kept out of settings.py so the Internet group can grow without touching the page itself.
+"""
+from gi.repository import Adw, Gtk
+
+from . import client
+from .common import CONF
+
+
+class InternetRows:
+    """Adds its rows to [group]. shown() reloads the saved networks; on_status() follows the live status."""
+
+    def __init__(self, page, group):
+        self.page = page
+        self._networks = []      # [(uuid, name, ssid)] in the combo's order, after "Learn automatically"
+        self._loading = False
+        self._picker = Adw.ComboRow(title="My phone's hotspot",
+                                    subtitle="The laptop joins it the moment it's on. Learned the first time the "
+                                             "laptop connects to it.")
+        self._model = Gtk.StringList.new(["Learn automatically"])
+        self._picker.set_model(self._model)
+        self._handler = self._picker.connect("notify::selected", self._picked)
+        group.add(self._picker)
+
+    def shown(self):
+        if self._loading:
+            return
+        self._loading = True
+
+        def work():
+            import sys
+            from pathlib import Path
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+            import penger_hotspot
+            return penger_hotspot.saved_networks(), penger_hotspot.remembered(CONF)
+
+        def done(result):
+            self._loading = False
+            if isinstance(result, Exception):
+                return
+            networks, chosen = result
+            self._networks = networks
+            self._picker.handler_block(self._handler)
+            self._model.splice(1, self._model.get_n_items() - 1, [n[1] for n in networks])
+            index = next((i + 1 for i, n in enumerate(networks) if n[0] == chosen), 0)
+            self._picker.set_selected(index)
+            self._picker.handler_unblock(self._handler)
+
+        client.run_async(work, done)
+
+    def _picked(self, row, *_):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        import penger_hotspot
+        index = row.get_selected()
+        penger_hotspot.remember(CONF, self._networks[index - 1][0] if 0 < index <= len(self._networks) else None)
+
+    def on_status(self, status):
+        """The service's /v1/status (or None)."""

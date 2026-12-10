@@ -46,7 +46,9 @@ close, the phone shows a notification. Tap it to open the hotspot switch, then s
 2. **On the laptop:** run `penger hotspot on`, or in the app's Settings switch on **Ask my phone for
    a hotspot when I'm offline**. It is off by default.
 3. **On the laptop:** connect to the phone's hotspot once by hand, so that NetworkManager saves it.
-   From then on the laptop joins it by itself.
+   While the phone is connected to Penger over it, the laptop notices that the network's gateway is
+   the phone and remembers that this saved network is the phone's hotspot. You can also pick it in
+   the app's Settings (**My phone's hotspot**) or with `penger hotspot network <name>`.
 
 ### What happens each time
 
@@ -55,8 +57,27 @@ close, the phone shows a notification. Tap it to open the hotspot switch, then s
 2. If the phone is within a few metres, it recognises the beacon and shows a notification. It shows
    one at most every 5 minutes.
 3. Tap the notification and switch on the hotspot.
-4. The laptop asks NetworkManager to rescan Wi-Fi and joins the hotspot. The notification disappears
-   when the laptop connects, and the laptop stops broadcasting once it is back online.
+4. The laptop joins the hotspot within seconds (below). The notification disappears when the laptop
+   connects, and the laptop stops broadcasting once it is back online.
+
+### How the laptop joins at once
+
+Left alone, NetworkManager only notices a new network at its next background scan, which can be two
+minutes away, and it stops trying a saved network for a while after a few failed attempts. So while
+the laptop is calling for a hotspot, Penger asks the Wi-Fi card to scan every 10 seconds (every
+minute after the first 5 minutes). The moment NetworkManager reports the phone's network, Penger
+tells it to connect to the saved hotspot connection.
+
+The phone does not need to send a second "the hotspot is on" message: the hotspot's own Wi-Fi
+network is that message. This keeps the phone's side to one notification and costs nothing extra on
+Bluetooth.
+
+The laptop only joins on its own when it really has no internet. During `penger hotspot test` it
+broadcasts the request but stays on its current network. If it does not know the phone's hotspot
+yet, it leaves joining to NetworkManager, as before.
+
+Everything is driven by NetworkManager's signals (state, internet check, new Wi-Fi networks) and by
+changes to the setting files, so the laptop does no work at all while it is online.
 
 ### Test it
 
@@ -66,9 +87,9 @@ then behaves as if it were offline for one minute.
 ### Requirements
 
 - Bluetooth on, on both devices.
-- The laptop's network managed by NetworkManager: Penger reads `nmcli general` to tell whether the
-  laptop is online. If it cannot ask NetworkManager, it assumes the laptop is online and broadcasts
-  nothing.
+- The laptop's network managed by NetworkManager: Penger asks it over D-Bus whether the laptop is
+  online, using NetworkManager's link state and its own internet check. If it cannot ask
+  NetworkManager, it assumes the laptop is online and broadcasts nothing.
 - The phone scans for the beacon only while it is not connected to the laptop.
 
 ### Privacy

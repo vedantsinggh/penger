@@ -17,6 +17,8 @@ CLI command: penger
   penger app [page]                 open the Penger app (texts, notifications, notes, files, ...)
   penger settings                   open the app's settings
   penger hotspot [on|off|test]      call for a phone hotspot when the laptop has no internet (default off)
+  penger hotspot network [<name>|auto]
+                                    show or pick which saved Wi-Fi is the phone's hotspot
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -175,6 +177,7 @@ PAIRED_FLAG = CONF / "paired"               # file present = a phone has connect
 CALLS_OFF_FLAG = CONF / "calls-off"           # file present = don't show incoming phone calls
 HOTSPOT_TEST_FLAG = CONF / "hotspot-test"     # holds the time until which to pretend to be offline (for testing)
 HOTSPOT_ON_FLAG = CONF / "hotspot-on"         # file present = call for a hotspot when offline (off by default)
+NETWORK = None                               # the running penger_network.NetworkWatch
 
 
 def proximity_enabled():
@@ -1308,6 +1311,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
         q = HUB.subscribe(self.client_address[0])
         PAIRED_FLAG.touch(exist_ok=True)
+        if NETWORK:
+            NETWORK.phone_seen()
         try:
             while True:
                 try:
@@ -1552,7 +1557,8 @@ def status_snapshot():
     return {"paired": PAIRED_FLAG.exists(), "phone_connected": HUB.connected(), "phone_address": HUB.address(),
             "call": CALLS.snapshot(), "transfers": TRANSFERS.snapshot(),
             "notifications_version": PHONE_NOTIFICATIONS.version, "notes_synced": NOTES_STATE["synced_at"],
-            "battery": BATTERY.snapshot(HUB.connected())}
+            "battery": BATTERY.snapshot(HUB.connected()),
+            "network": NETWORK.snapshot() if NETWORK else {}}
 
 
 def restart_service():
@@ -1653,39 +1659,14 @@ def unlock_loop():
         time.sleep(1)
 
 
-def hotspot_loop(token):
-    """While the laptop has no internet (and the user allowed it), broadcast a request the phone can see."""
+def start_network(token):
+    """Follow NetworkManager for the hotspot request and auto-join (penger_network). Signal-driven, one thread."""
+    global NETWORK
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import penger_hotspot
-    watch = penger_hotspot.OfflineWatch()
-    state = {"offline": False}
-
-    def wanted():
-        return state["offline"]
-
-    advertiser = penger_hotspot.Advertiser(token, wanted)
-    advertiser.start()
-    was_calling = False
-    while True:
-        try:
-            testing = False
-            try:
-                testing = time.time() < float(HOTSPOT_TEST_FLAG.read_text())
-            except (OSError, ValueError):
-                pass
-            state["offline"] = testing or (HOTSPOT_ON_FLAG.exists() and watch.offline())
-            if state["offline"]:
-                if advertiser.active:
-                    penger_hotspot.rescan_wifi()  # the hotspot may have just come up
-                was_calling = True
-            elif was_calling:
-                was_calling = False
-                print("hotspot: back online", file=sys.stderr, flush=True)
-            if advertiser.error:
-                print(f"hotspot advert: {advertiser.error}", file=sys.stderr, flush=True)
-        except Exception as e:
-            print(f"hotspot error: {e}", file=sys.stderr, flush=True)
-        time.sleep(2)
+    import penger_network
+    NETWORK = penger_network.NetworkWatch(CONF, token, phone_address=HUB.address,
+                                          log=lambda msg: print(msg, file=sys.stderr, flush=True))
+    NETWORK.start()
 
 
 def presence_supervisor(token):
@@ -1695,7 +1676,6 @@ def presence_supervisor(token):
     import penger_presence
     threading.Thread(target=autolock_loop, daemon=True, name="autolock").start()
     threading.Thread(target=unlock_loop, daemon=True, name="unlock").start()
-    threading.Thread(target=hotspot_loop, args=(token,), daemon=True, name="hotspot").start()
     while True:
         wanted = proximity_enabled()
         if wanted and PRESENCE is None:
@@ -1721,6 +1701,7 @@ def serve():
     watch_clipboard()
     watch_notification_actions()
     threading.Thread(target=presence_supervisor, args=(token,), daemon=True, name="presence-supervisor").start()
+    start_network(token)
     threading.Thread(target=notes_watch_loop, daemon=True, name="notes-watch").start()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -1865,8 +1846,11 @@ def hotspot_setting(args):
     elif args and args[0] == "test":
         HOTSPOT_TEST_FLAG.write_text(str(time.time() + 60))  # the service broadcasts for the next minute
         return report("Broadcasting the hotspot request for a minute, as if the laptop were offline.")
+    elif args and args[0] == "network":
+        import penger_hotspot
+        return report(penger_hotspot.network_command(CONF, args[1:]))
     elif args:
-        sys.exit("usage: penger_daemon.py hotspot [on|off|test]")
+        sys.exit("usage: penger_daemon.py hotspot [on|off|test|network [<name>|auto]]")
     report(f"Asking the phone for a hotspot when offline is {'on' if HOTSPOT_ON_FLAG.exists() else 'off'}.")
 
 
