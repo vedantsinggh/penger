@@ -62,7 +62,8 @@ class TestPagesBuild(unittest.TestCase):
         from penger_ui import window as w
 
         Adw.init()
-        app = Adw.Application(application_id="app.penger.Test")
+        # a fixed name collides on the shared session bus with another run still holding it
+        app = Adw.Application(application_id=f"app.penger.Test{os.getpid()}")
         app.register(None)
         win = w.PengerWindow(app)
         status = {"paired": True, "phone_connected": True, "phone_address": "10.0.0.7",
