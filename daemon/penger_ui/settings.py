@@ -155,6 +155,9 @@ class SettingsPage(Page):
         from .automation_settings import groups as automation_groups  # hooks, phone commands, secrets
         more_groups, more_rows = automation_groups()
         feature_groups, self._feature_rows = [*feature_groups, *more_groups], [*self._feature_rows, *more_rows]
+        from .browser_settings import groups as browser_groups  # handoff, phone files
+        more_groups, more_rows = browser_groups()
+        feature_groups, self._feature_rows = [*feature_groups, *more_groups], [*self._feature_rows, *more_rows]
         from .focus_settings import FocusSettings
         self._focus = FocusSettings(self)
 

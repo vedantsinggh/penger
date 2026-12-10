@@ -53,8 +53,42 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
   else if (info.menuItemId === "penger-selection" && info.selectionText) await sendText(info.selectionText);
 });
 
+// "Continue on phone" (off by default, switched in Penger's settings): keep one helper open so the
+// service can ask, at the moment you walk away, which page is open. Nothing is sent until it asks.
+// With the setting off, the helper says so and closes, and we don't keep it.
+let port = null;
+
+function ensurePort() {
+  if (port) return;
+  try {
+    port = api.runtime.connectNative(HOST);
+  } catch (e) {
+    port = null;
+    return;
+  }
+  port.onMessage.addListener(async (message) => {
+    if (message?.listening === false) {
+      port?.disconnect();
+      port = null;
+    } else if (message?.ask === "tab") {
+      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
+      const win = tab ? await api.windows.get(tab.windowId) : null;
+      port?.postMessage({
+        id: message.id, url: tab?.url ?? "", title: tab?.title ?? "",
+        focused: Boolean(win?.focused), lastAccessed: tab?.lastAccessed ?? 0,
+      });
+    }
+  });
+  port.onDisconnect.addListener(() => { port = null; });
+  port.postMessage({ op: "listen" });
+}
+
+api.runtime.onStartup.addListener(ensurePort);
+ensurePort();
+
 // The popup asks here, so there is one copy of the sending code.
 api.runtime.onMessage.addListener((message, _sender, respond) => {
+  ensurePort(); // picks up "Continue on phone" switched on since the browser started
   const work = {
     tab: async () => sendTab((await api.tabs.query({ active: true, currentWindow: true }))[0]),
     all: sendAllTabs,

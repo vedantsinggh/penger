@@ -61,6 +61,7 @@ CLI command: penger
   penger secrets [<item> on|off|lock]
                                     lock KeePassXC, SSH keys, GPG or the keyring when the phone leaves (default off)
   penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
+  penger handoff [on|off]          offer the open page or video on the phone when you walk away (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
 
@@ -979,6 +980,9 @@ import penger_secrets  # noqa: E402  (lock the password manager and keys when th
 SECRETS = penger_secrets.SecretsGuard(CONF, idle_seconds=lambda: get_desktop().idle_seconds(),
                                       log=lambda msg: print(msg, file=sys.stderr, flush=True))
 EVENTS.listeners.append(SECRETS.on_event)
+import penger_handoff  # noqa: E402  (continue on the phone when you walk away; off by default)
+EVENTS.listeners.append(penger_handoff.Handoff(CONF, HUB.publish, idle_seconds=lambda: get_desktop().idle_seconds(),
+                                               log=lambda msg: print(msg, file=sys.stderr, flush=True)).on_event)
 
 
 def login_codes():
