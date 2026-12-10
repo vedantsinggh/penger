@@ -159,6 +159,7 @@ class ListenerService : Service() {
                 "url" -> showLink(id, value)
                 "text" -> copyText(id, value)
                 "clip" -> if (Store(applicationContext).clipboardSync) ClipboardSync.apply(applicationContext, value)
+                "clip-image" -> ClipImages.receive(applicationContext, scope, Store(applicationContext), value)
                 "pull" -> showPullRequest(id)
                 "unlock-challenge" -> answerUnlockChallenge(pairing, value)
                 "sms-req" -> answerSmsRequest(pairing, value)

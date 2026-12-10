@@ -29,9 +29,13 @@ class ClipboardSendActivity : ComponentActivity() {
 
         val store = Store(this)
         val pairing = store.load()
-        val text = readClipboard(this)?.trim().orEmpty()
+        val image = ClipImages.imageUri(this, getSystemService(ClipboardManager::class.java).primaryClip)
+        val text = if (image != null) "" else readClipboard(this)?.trim().orEmpty()
         when {
             pairing == null -> finishWith("Pair with your laptop first.")
+            image != null -> lifecycleScope.launch {
+                finishWith(ClipImages.send(applicationContext, store, pairing, image).message)
+            }
             text.isEmpty() -> finishWith("Clipboard is empty.")
             else -> lifecycleScope.launch {
                 // Always plain text: a copied link should land on the clipboard, not open a tab.

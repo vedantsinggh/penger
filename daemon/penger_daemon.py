@@ -10,6 +10,7 @@ CLI command: penger
                                     (no argument: sends the current clipboard)
   penger pull                       ask the phone to send its clipboard here
   penger sync [on|off]              show or switch automatic clipboard sync
+  penger images [on|off]            also share copied images with the phone (default on)
   penger send-file <path>...        send files to the phone (asks first by default)
   penger confirm [on|off]           ask before accepting files from the phone (default on)
   penger codes [on|off]             copy login codes from the phone without asking (default off)
@@ -200,7 +201,23 @@ def watch_clipboard():
             _last_clip = text
         HUB.publish({"type": "clip", "value": text}, queue_offline=False)
 
-    get_desktop().watch_clipboard(on_clip_changed, clip_sync_enabled, max_body=MAX_BODY)
+    import penger_clipimage
+    get_desktop().watch_clipboard(on_clip_changed, clip_sync_enabled, max_body=MAX_BODY,
+                                  on_image=lambda png: clip_images().laptop_copied(png),
+                                  max_image=penger_clipimage.MAX_IMAGE)
+
+
+_CLIP_IMAGES = None
+
+
+def clip_images():
+    """Images on the clipboard, both ways (penger_clipimage), made on first use."""
+    global _CLIP_IMAGES
+    if _CLIP_IMAGES is None:
+        import penger_clipimage
+        _CLIP_IMAGES = penger_clipimage.ClipImages(CONF, CACHE.parent / "clipboard", OUTBOX, HUB.publish,
+                                                   get_desktop(), notify)
+    return _CLIP_IMAGES
 
 
 class Hub:
@@ -431,13 +448,14 @@ class Outbox:
         self._lock = threading.Lock()
         self._files = {}  # id -> {"path", "name", "size", "expires"}
 
-    def add(self, path):
+    def add(self, path, quiet=False):
+        """quiet: no "Sent to phone" notification (a copied image, not a file the user sent)."""
         real = os.path.realpath(os.path.expanduser(path))
         if not (os.path.isfile(real) and os.access(real, os.R_OK)):
             raise ValueError("not a readable file")
         # the name you picked, not the symlink target's
         info = {"path": real, "name": safe_filename(os.path.basename(os.path.abspath(os.path.expanduser(path)))),
-                "size": os.path.getsize(real),
+                "size": os.path.getsize(real), "quiet": quiet,
                 "expires": time.time() + self.TTL}
         file_id = secrets.token_urlsafe(16)
         with self._lock:
@@ -1101,6 +1119,20 @@ class Handler(BaseHTTPRequestHandler):
         NOTES_STATE["signature"] = notes_signature()  # what the sync wrote isn't news to the phone
         self._json(200, {"ok": True, "notes": merged})
 
+    def _clip_image(self):
+        """Phone -> laptop: a PNG for this clipboard (the body is the image itself)."""
+        import penger_clipimage
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= penger_clipimage.MAX_IMAGE:
+                raise ValueError("bad length")
+            self.connection.settimeout(FILE_STALL_SECONDS)
+            data = self.rfile.read(length)
+        except (ValueError, OSError):
+            return self._json(400, {"ok": False, "error": "bad request"})
+        error = clip_images().from_phone(data)
+        self._json(400 if error else 200, {"ok": not error, **({"error": error} if error else {})})
+
     def _hide_notification(self):
         """Local app -> service: take a phone notification off the laptop (it stays on the phone)."""
         if not self._is_local():
@@ -1252,7 +1284,8 @@ class Handler(BaseHTTPRequestHandler):
             log_speed("sent", size - start, time.monotonic() - began)
             OUTBOX.done(file_id)
             TRANSFERS.update(file_id, "done")
-            notify("Sent to phone", f"{info['name']}  ({human_size(size)})")
+            if not info.get("quiet"):
+                notify("Sent to phone", f"{info['name']}  ({human_size(size)})")
 
     def _authed(self):
         got = self.headers.get("Authorization", "")
@@ -1356,7 +1389,7 @@ class Handler(BaseHTTPRequestHandler):
                                                 "/v1/notification/dismiss", "/v1/file", "/v1/file/offer",
                                                 "/v1/unlock/register", "/v1/unlock/response",
                                                 "/v1/sms", "/v1/sms/response", "/v1/call",
-                                                "/v1/notifications/hide", "/v1/notes/sync"):
+                                                "/v1/notifications/hide", "/v1/notes/sync", "/v1/clip/image"):
             return self._json(404, {"ok": False})
         if not self._authed():
             return self._json(401, {"ok": False, "error": "unauthorized"})
@@ -1378,6 +1411,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._hide_notification()
         if self.path == "/v1/notes/sync":
             return self._sync_notes()
+        if self.path == "/v1/clip/image":
+            return self._clip_image()
         if self.path == "/v1/sms":
             return self._sms_request()
         if self.path == "/v1/sms/response":
@@ -1778,6 +1813,11 @@ def sync_setting(args):
     flag_setting("Clipboard sync", CLIP_OFF_FLAG, args, "penger_daemon.py sync")
 
 
+def images_setting(args):
+    import penger_clipimage
+    flag_setting("Sharing copied images", CONF / penger_clipimage.IMAGES_OFF_FLAG, args, "penger_daemon.py images")
+
+
 def confirm_setting(args):
     flag_setting("Asking before accepting files from the phone", CONFIRM_OFF_FLAG, args, "penger_daemon.py confirm")
 
@@ -1983,6 +2023,8 @@ def main():
         notification_action(sys.argv[2:])
     elif cmd == "sync":
         sync_setting(sys.argv[2:])
+    elif cmd == "images":
+        images_setting(sys.argv[2:])
     elif cmd == "confirm":
         confirm_setting(sys.argv[2:])
     elif cmd == "proximity":

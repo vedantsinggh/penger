@@ -25,7 +25,7 @@ away.
 | **Notifications** | Phone notifications appear on the laptop with the sender's photo and their buttons. Reply right from the notification, or from the app's Notifications tab. Dismiss one on the phone and it disappears here too. |
 | **Notes and to-do lists** | Kept on both devices and editable on either, even when they're apart. They sync as soon as the phone connects. If the same note changed on both, you get both versions: nothing is ever lost. On the laptop they are plain Markdown files in `~/Notes/Penger`, so any editor works too. |
 | **Files** | Drag files onto the app, right-click **Send to Phone** in Dolphin or Files, or use the phone's Share sheet. Each side asks before saving (you can turn that off). Fast: tens of MB/s on a good Wi-Fi link. |
-| **Clipboard** | Copy on the laptop, paste on the phone. Getting the phone's clipboard takes one tap on the phone, because Android doesn't let apps read it in the background. |
+| **Clipboard** | Copy on the laptop, paste on the phone: text and images (up to 10 MB). Getting the phone's clipboard takes one tap on the phone, because Android doesn't let apps read it in the background; to put a picture on the laptop's clipboard, use Share → **Copy to laptop**. |
 | **Login codes** | A one-time code that reaches your phone by text or notification pops up on the laptop with a **Copy code** button, or goes straight to the clipboard if you like. It stays out of clipboard history and is cleared after a minute. Off by default: see [Login codes](docs/login-codes.md). |
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
@@ -148,6 +148,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger settings` | Open the app on Settings |
 | `penger tray` | Show the tray icon |
 | `penger sync [on\|off]` | Automatic clipboard sharing |
+| `penger images [on\|off]` | Share copied images too |
 | `penger confirm [on\|off]` | Ask before accepting files from the phone |
 | `penger codes [on\|off]` | Copy login codes from the phone without asking |
 | `penger proximity [on\|off]` | Listen for the phone's Bluetooth beacon |

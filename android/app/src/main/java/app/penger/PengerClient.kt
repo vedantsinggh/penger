@@ -56,6 +56,20 @@ object PengerClient {
 
     fun post(p: Pairing, path: String, body: JSONObject): Outcome = request(p, "POST", path, body.toString())
 
+    /** Posts raw bytes (an image for the laptop's clipboard). */
+    fun postBytes(p: Pairing, path: String, bytes: ByteArray, contentType: String): Outcome = guarded(p) {
+        val conn = connect(p, "POST", path, STREAM_READ_TIMEOUT_MS)
+        conn.doOutput = true
+        conn.setFixedLengthStreamingMode(bytes.size)
+        conn.setRequestProperty("Content-Type", contentType)
+        try {
+            conn.outputStream.use { it.write(bytes) }
+            statusOutcome(p, conn.responseCode)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Sends this phone's notes; the laptop answers with the merged list the phone should keep. */
     fun syncNotes(p: Pairing, notes: JSONArray): Pair<Outcome, JSONArray?> {
         var merged: JSONArray? = null

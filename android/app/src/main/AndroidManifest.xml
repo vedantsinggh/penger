@@ -111,6 +111,32 @@
             android:noHistory="true"
             android:theme="@style/Theme.Penger.Share" />
 
+        <!-- Share sheet target for images: "Copy to laptop" puts it on the laptop's clipboard -->
+        <activity
+            android:name=".CopyToLaptopActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/copy_label"
+            android:noHistory="true"
+            android:theme="@style/Theme.Penger.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hands images from the laptop's clipboard to the app that pastes them -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="app.penger.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Share sheet target: "Send to laptop" -->
         <activity
             android:name=".ShareActivity"

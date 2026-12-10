@@ -40,6 +40,11 @@ class ClipboardPage(Page):
                               "Also needs “Sync clipboard from laptop” on in the phone app.",
                               "clipboard-sync-off", on_when_present=False)
         automatic.add(self._sync)
+        self._images = flag_row("Share copied images too",
+                                "An image you copy here (up to 10 MB) lands on the phone's clipboard. Images the "
+                                "phone sends with “Send Clipboard” or Share → “Copy to laptop” always land here.",
+                                "clipboard-images-off", on_when_present=False)
+        automatic.add(self._images)
 
         page.add(now)
         page.add(automatic)
@@ -47,6 +52,7 @@ class ClipboardPage(Page):
 
     def shown(self):
         self._sync.refresh()
+        self._images.refresh()
 
     def _send(self, _button):
         clipboard = Gdk.Display.get_default().get_clipboard()
