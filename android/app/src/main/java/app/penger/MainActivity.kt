@@ -9,6 +9,10 @@ import android.os.Build
 import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -195,28 +199,28 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                             .addOnSuccessListener { barcode ->
                                 val parsed = Pairing.parse(barcode.rawValue.orEmpty())
                                 if (parsed == null) {
-                                    message = "That QR code isn't from Penger."
+                                    message = "Hmm, that QR code isn't from Penger. Run  penger pair  on the laptop and scan that one."
                                 } else {
                                     store.save(parsed)
                                     pairing = parsed
                                     resumeAfterPairing()
-                                    message = "Paired with ${parsed.name}."
+                                    message = "Yay, paired with ${parsed.name}!"
                                 }
                             }
                             .addOnFailureListener {
-                                message = "Couldn't scan. Check that Google Play services is up to date, or paste the code."
+                                message = "The scanner wouldn't start. Update Google Play services, or paste the code instead."
                             }
                     },
                     onPair = {
                         val parsed = Pairing.parse(code)
                         if (parsed == null) {
-                            message = "That isn't a Penger pairing code."
+                            message = "Hmm, that doesn't look like a Penger pairing code. Try copying it again."
                         } else {
                             store.save(parsed)
                             pairing = parsed
                             resumeAfterPairing()
                             code = ""
-                            message = "Paired with ${parsed.name}."
+                            message = "Yay, paired with ${parsed.name}!"
                         }
                     },
                 )
@@ -592,7 +596,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                                         withContext(Dispatchers.IO) { PengerClient.ping(target) }
                                     }
                                     pairing = current
-                                    message = if (outcome.ok) "Connected to ${current.name} at ${current.host}." else outcome.message
+                                    message = if (outcome.ok) "Connected to ${current.name}. All good!" else outcome.message
                                     busy = false
                                 }
                             },
@@ -606,8 +610,10 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                         }) { Text("Unpair") }
                     }
                 }
-                if (screen == "home") HomeScreen(paired, resumeTick) { q -> query = q; screen = "settings" }
-                else SettingsScreen(entries, query) { query = it }
+                AnimatedContent(targetState = screen, label = "screen", transitionSpec = { fadeIn() togetherWith fadeOut() }) { shown ->
+                    if (shown == "home") HomeScreen(paired, resumeTick) { q -> query = q; screen = "settings" }
+                    else SettingsScreen(entries, query) { query = it }
+                }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
@@ -624,7 +630,7 @@ private fun PairCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Pair with your laptop", style = MaterialTheme.typography.titleMedium)
+            Text("Let's meet your laptop", style = MaterialTheme.typography.titleMedium)
             Text(
                 "On the laptop run  penger pair  to show a QR code, then tap Scan QR code.",
                 style = MaterialTheme.typography.bodyMedium,
