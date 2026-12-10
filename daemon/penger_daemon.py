@@ -22,6 +22,7 @@ CLI command: penger
   penger datasaver [on|off]         save the phone's data while on its hotspot (default on)
   penger share-internet [on|off]    start a hotspot for the phone when it has no internet (default off)
   penger dnd-sync [on|off]          keep Do Not Disturb in step on the phone and the laptop (default on)
+  penger desk [on|off]              phone quiet while you work beside it; notifications show here (default on)
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -1728,6 +1729,8 @@ def start_focus(context):
     service = penger_focus.FocusService(CONF, context, get_desktop(), HUB.publish,
                                         log=lambda msg: print(f"focus: {msg}", file=sys.stderr, flush=True))
     service.start()
+    import penger_desk
+    penger_desk.attach(service, presence=lambda: PRESENCE.snapshot() if PRESENCE else None, connected=HUB.connected)
     FOCUS = service
 
 

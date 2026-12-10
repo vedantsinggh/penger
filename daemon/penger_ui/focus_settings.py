@@ -18,6 +18,10 @@ class FocusSettings:
         self.add(flag_row("Keep Do Not Disturb in step",
                           "Do Not Disturb on the phone hides banners here, and Do Not Disturb here quiets the phone.",
                           "dnd-sync-off", on_when_present=False))
+        self.add(flag_row("Desk mode",
+                          "While your phone is beside the laptop and you are using it, the phone keeps quiet and "
+                          "its notifications show here. Needs the phone's Bluetooth beacon.",
+                          "desk-off", on_when_present=False))
 
     def add(self, row):
         self.group.add(row)

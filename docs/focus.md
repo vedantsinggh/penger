@@ -24,6 +24,20 @@ one **Mirror notifications** uses.
   yourself in the meantime, your choice stays.
 - If the phone loses its connection to the laptop, it stops being quiet on the laptop's behalf.
 
+## Desk mode
+
+While your phone lies beside the laptop and you are using the laptop, the phone goes into Do Not
+Disturb and its notifications appear on the laptop instead. It needs **Tell the laptop when I'm
+close** (the Bluetooth beacon) and **Mirror notifications** on in the phone app.
+
+- It starts when the phone is **near** and you touched the laptop within the last minute.
+- It ends when the phone goes **away**, the screen locks, the laptop has been untouched for five
+  minutes, or the phone disconnects.
+
+Switched on by default on both sides: on the laptop in **Settings → Quiet and focus** or
+`penger desk on|off`, on the phone in the **Do Not Disturb with the laptop** card. The laptop checks
+every 10 seconds, and only while the phone is connected.
+
 ## Do Not Disturb in step
 
 On by default. Switch it on the laptop in **Settings → Quiet and focus**, or `penger dnd-sync on|off`.

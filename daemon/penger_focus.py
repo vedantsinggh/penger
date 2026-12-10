@@ -149,6 +149,7 @@ class FocusService:
         self.conf, self.context, self.desktop, self.log = conf, context, desktop, log
         self.focus = Focus(conf, desktop, publish, log)
         self._settings_hooks = [self.focus.sync_setting_changed]
+        self._connected_hooks = [self.focus.resend]
         self._monitor = None
         self._pending = 0
 
@@ -161,6 +162,9 @@ class FocusService:
 
     def on_settings_changed(self, hook):
         self._settings_hooks.append(hook)
+
+    def on_phone_connected(self, hook):
+        self._connected_hooks.append(hook)
 
     def _conf_changed(self, *_):
         from gi.repository import GLib
@@ -194,7 +198,8 @@ class FocusService:
 
     # ---- entry points for the service's other threads ------------------------------------------
     def phone_connected(self):
-        self.call_soon(self.focus.resend)
+        for hook in self._connected_hooks:
+            self.call_soon(hook)
 
     def phone_dnd(self, on):
         self.call_soon(self.focus.phone_dnd_changed, on)
