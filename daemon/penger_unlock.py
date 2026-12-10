@@ -2,8 +2,9 @@
 
 Unlocking needs ALL of these, checked again when the phone answers:
   1. the screen is locked, and the feature is on with a registered phone key;
-  2. the phone's beacon was heard moments ago and is strong (the phone is within a metre or two);
-  3. somebody touched this laptop recently (it was woken on purpose, not unlocked in an empty room);
+  2. the phone's beacon was heard in the last 15 seconds and is strong (the phone is within a metre or two);
+  3. somebody touched this laptop recently, after it was locked (it was woken on purpose, not unlocked in an
+     empty room, and the keys that locked it don't count);
   4. the phone signs a fresh random challenge with a key that never leaves its secure hardware and
      that Android only lets it use while the phone itself is unlocked.
 
@@ -24,13 +25,14 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-UNLOCK_DBM = -68            # the phone must read stronger than this (within a few metres, in the same room)
-FRESH_SIGNAL_SECONDS = 3    # ...and the beacon must have been heard this recently
+UNLOCK_DBM = -72            # the phone must read stronger than this (right by the laptop: -65 to -68 measured)
+FRESH_SIGNAL_SECONDS = 15   # ...and the beacon must have been heard this recently (reports come every ~6 s)
 ACTIVITY_SECONDS = 15       # the laptop must have been touched this recently to start a challenge (time to unlock the phone)
 ANSWER_ACTIVITY_SECONDS = 20  # and recently enough when the answer arrives
 CHALLENGE_SECONDS = 15      # a challenge is answerable for this long, once
 RESEND_SECONDS = 4          # at most one new challenge this often (the phone may be locked, so try again)
 MAX_PENDING = 5
+LOCK_GRACE_SECONDS = 3      # input this soon after locking is the lock itself (Meta+L and letting go), not a return
 MESSAGE_PREFIX = b"penger-unlock-v1\0"
 
 
@@ -50,6 +52,7 @@ class Unlocker:
         self._pending = {}   # nonce bytes -> issued-at
         self._last_sent = None
         self._last_reason = None  # the last reason logged for declining, so the log isn't repeated every second
+        self._locked_since = None  # when the screen was first seen locked (monotonic), while it stays locked
 
     # ---- the registered phone key --------------------------------------------------------
     def registered(self):
@@ -80,12 +83,15 @@ class Unlocker:
         self._pending.clear()
 
     # ---- the conditions -----------------------------------------------------------------
-    def _blocked(self, activity_limit):
+    def _blocked(self, activity_limit, now):
         """Why unlocking must not happen right now, or None if everything checks out."""
         if not self.enabled():
             return "off or no phone registered"
         if not self._is_locked():
+            self._locked_since = None
             return "not locked"
+        if self._locked_since is None:
+            self._locked_since = now
         snap = self._presence()
         if not snap or snap.get("rssi") is None or snap["rssi"] < UNLOCK_DBM:
             return "phone not close enough"
@@ -94,6 +100,8 @@ class Unlocker:
         idle = self._idle()
         if idle is None or idle > activity_limit:
             return "laptop not touched recently"
+        if now - idle < self._locked_since + LOCK_GRACE_SECONDS:
+            return "not touched since it was locked"  # the keys that locked it don't count as coming back
         return None
 
     # ---- step 1: ask the phone ------------------------------------------------------------
@@ -102,7 +110,7 @@ class Unlocker:
         now = time.monotonic() if now is None else now
         for nonce in [n for n, t in self._pending.items() if now - t > CHALLENGE_SECONDS]:
             del self._pending[nonce]
-        reason = self._blocked(ACTIVITY_SECONDS)
+        reason = self._blocked(ACTIVITY_SECONDS, now)
         if reason is not None:
             # say why, once per change, while the laptop is locked and unlocking is switched on
             if reason not in ("off or no phone registered", "not locked") and reason != self._last_reason:
@@ -136,7 +144,7 @@ class Unlocker:
             public_key.verify(signature, signed_message(nonce, self._fingerprint), ec.ECDSA(hashes.SHA256()))
         except (InvalidSignature, ValueError, OSError):
             return "bad signature"
-        reason = self._blocked(ANSWER_ACTIVITY_SECONDS)  # conditions may have changed while the phone answered
+        reason = self._blocked(ANSWER_ACTIVITY_SECONDS, now)  # conditions may have changed while the phone answered
         if reason:
             return f"conditions changed: {reason}"
         self._log("unlocking: phone is near, unlocked and proved itself")

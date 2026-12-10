@@ -20,11 +20,13 @@ VERSION = 1
 ROLE_PHONE, ROLE_LAPTOP = 1, 2
 WINDOW_SECONDS = 30
 
-# Tunable: RSSI in dBm, higher is closer. A phone on the desk beside the laptop reads about -35 to -55.
-NEAR_DBM = -65
-FAR_DBM = -85
-AWAY_SECONDS = 30        # nothing verified for this long counts as away
-SAMPLE_SECONDS = 6       # only readings this recent decide near/mid
+# RSSI in dBm, higher is closer. Laptops differ a lot: a phone right beside one KDE laptop read -65 to
+# -68, so "near" starts at -72. BlueZ passes on only one report every ~6 s there (gaps up to ~27 s,
+# however often the phone advertises), so the windows below are sized for that cadence.
+NEAR_DBM = -72
+FAR_DBM = -88
+AWAY_SECONDS = 60        # nothing verified for this long counts as away (normal gaps reach ~27 s)
+SAMPLE_SECONDS = 20      # readings this recent decide near/mid (enough to span the usual gaps)
 
 
 def beacon_key(token):
@@ -91,6 +93,11 @@ class Presence:
     def stop(self):
         self._stop.set()
 
+    def _device_added(self, path, props):
+        """A device BlueZ hasn't seen before. The phone changes its Bluetooth address every 30 seconds,
+        so its first report under each new address arrives this way, not as a property change."""
+        self._note(path, props.get("ManufacturerData"), props.get("RSSI"))
+
     def _note(self, path, manufacturer, rssi):
         now = time.monotonic()
         with self._lock:
@@ -128,6 +135,14 @@ class Presence:
             if adapter is None:
                 self.error = "no Bluetooth adapter"
                 return
+
+            def on_added(_bus, _sender, _path, _iface, _signal, params):
+                path, interfaces = params.unpack()
+                if "org.bluez.Device1" in interfaces:
+                    self._device_added(path, interfaces["org.bluez.Device1"])
+
+            bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", "/",
+                                 None, Gio.DBusSignalFlags.NONE, on_added)
 
             def on_props(_bus, _sender, path, _iface, _signal, params):
                 interface, changed, _ = params.unpack()

@@ -12,12 +12,12 @@ it can be tested with simulated phone movements. The rules are deliberately caut
 """
 import time
 
-LOCK_DBM = -82            # weaker than this counts as away (the phone is still heard faintly in the next room)
-RECOVER_DBM = -75         # stronger than this cancels an away countdown (hysteresis)
-NEAR_DBM = -65            # stronger than this arms the lock
+LOCK_DBM = -84            # weaker than this counts as away (the phone is still heard faintly in the next room)
+RECOVER_DBM = -78         # stronger than this cancels an away countdown (hysteresis)
+NEAR_DBM = -72            # stronger than this arms the lock (a phone beside the laptop can read -68)
 ARM_SECONDS = 5           # near for this long before auto-lock is armed
 LOCK_AFTER = 12           # away for this long before locking
-SILENCE_SECONDS = 30      # not heard at all for this long also counts as away
+SILENCE_SECONDS = 60      # not heard at all for this long also counts as away (normal gaps reach ~27 s)
 IDLE_BEFORE_LOCK = 10     # do not lock while the user has touched the machine within this many seconds
 
 

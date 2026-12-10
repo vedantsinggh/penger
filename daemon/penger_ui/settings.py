@@ -95,8 +95,8 @@ class SettingsPage(Page):
                                 "Always on while auto-lock or unlock is on.", "proximity-on", on_when_present=True)
         self._presence = Adw.ActionRow(title="Where's my phone", subtitle="Not listening")
         self._autolock = flag_row("Lock when my phone walks away",
-                                  "About 12 seconds after your phone is clearly out of range, and never while you "
-                                  "are using the laptop.", "autolock-on", on_when_present=True)
+                                  "About half a minute after your phone is clearly out of range, and never while "
+                                  "you are using the laptop.", "autolock-on", on_when_present=True)
         self._unlock = flag_row("Unlock with my phone",
                                 "Unlocks the screen when your phone is right next to the laptop, is itself "
                                 "unlocked, and proves it with a key kept in its secure hardware.",
