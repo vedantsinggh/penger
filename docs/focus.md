@@ -68,3 +68,22 @@ notification server's standard inhibition, which Plasma shows the same way.
 
 Each device only passes on changes a person made. A change Penger made is recognised when it
 comes back and isn't sent again, so the two never bounce it back and forth.
+
+## Places
+
+Mark the Wi-Fi networks you use in **Settings → Places**, or run `penger place home`,
+`penger place trusted` or `penger place public` while connected to one (`penger place forget`
+removes the mark, `penger place` shows it).
+
+| | Home | Trusted | Public |
+|---|---|---|---|
+| Lock when the phone walks away | after about 30 s away | after about 30 s away | after about 10 s away |
+| Phone notifications on the laptop | in full | in full | the app's name and "New notification" only |
+| Files from the phone | as set in Settings | always asks | always asks |
+
+Unmarked networks, wired networks and no network at all use the Home column. Locking sooner only
+matters when **Lock when my phone walks away** is on. The app's Notifications tab still shows the
+full notification, since you open it yourself.
+
+The laptop learns the network's name from NetworkManager, which tells it when the connection
+changes; the marks are kept in `~/.config/penger/places.json`.

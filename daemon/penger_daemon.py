@@ -24,6 +24,8 @@ CLI command: penger
   penger dnd-sync [on|off]          keep Do Not Disturb in step on the phone and the laptop (default on)
   penger desk [on|off]              phone quiet while you work beside it; notifications show here (default on)
   penger meeting [on|off]           phone quiet while the camera or microphone is in use (default off)
+  penger place [home|trusted|public|forget]
+                                    mark the current Wi-Fi network; public locks sooner and hides content
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -166,13 +168,14 @@ CONFIRM_OFF_FLAG = CONF / "confirm-incoming-off"   # file present = accept files
 
 
 def confirm_incoming():
-    return not CONFIRM_OFF_FLAG.exists()
+    return not CONFIRM_OFF_FLAG.exists() or (PLACES is not None and PLACES.ask_for_files())
 
 
 PROXIMITY_ON_FLAG = CONF / "proximity-on"   # file present = listen for the phone's beacon (off by default)
 AUTOLOCK_ON_FLAG = CONF / "autolock-on"       # file present = lock when the phone walks away (off by default)
 PRESENCE = None                              # the running penger_presence.Presence, while enabled
 FOCUS = None                                 # the running penger_focus.FocusService (phone quiet, DND sync)
+PLACES = None                                # penger_places.Places: Home / Trusted / Public by Wi-Fi network
 LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
 
 
@@ -769,9 +772,11 @@ class PhoneNotifications:
 
     def show(self, key, app, title, text, app_icon=None, image=None, actions=(), package="", subtext=""):
         from gi.repository import GLib
+        # a public place: the banner shows no content (the app's own list still does; you open it yourself)
+        hidden = PLACES is not None and PLACES.hide_content()
         with self._lock:
             replaces = self._ids.get(key, 0)
-        hints = {"image-path": GLib.Variant("s", image)} if image else {}
+        hints = {"image-path": GLib.Variant("s", image)} if image and not hidden else {}
         # GNOME draws a few buttons: put Reply first, keep the rest in the phone's order.
         usable = sorted((a for a in actions if isinstance(a, dict) and a.get("title")),
                         key=lambda a: not a.get("reply"))[:3]
@@ -785,8 +790,9 @@ class PhoneNotifications:
             routes[button_id] = (int(a["index"]), bool(a.get("reply")), web_url)
         reply = self._call(
             "Notify",
-            (app[:80], replaces, app_icon or "phone-symbolic", GLib.markup_escape_text(title[:MAX_FIELD]),
-             GLib.markup_escape_text(text[:MAX_FIELD]), buttons, hints, -1),
+            (app[:80], replaces, app_icon or "phone-symbolic",
+             GLib.markup_escape_text(app[:80] if hidden else title[:MAX_FIELD]),
+             "New notification" if hidden else GLib.markup_escape_text(text[:MAX_FIELD]), buttons, hints, -1),
             "(susssasa{sv}i)", "(u)")
         with self._lock:
             desktop_id = reply.unpack()[0]
@@ -1659,7 +1665,8 @@ def autolock_loop():
     guard = penger_lock.AutoLock(
         presence=lambda: PRESENCE.snapshot() if PRESENCE else None,
         is_locked=penger_lock.screen_is_locked, idle_seconds=penger_lock.idle_seconds, lock=penger_lock.lock_screen,
-        log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True))
+        log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True),
+        lock_after=lambda: PLACES.lock_after(penger_lock.LOCK_AFTER) if PLACES else penger_lock.LOCK_AFTER)
     while True:
         if autolock_enabled():
             try:
@@ -1733,7 +1740,7 @@ def presence_supervisor(token):
 
 def start_focus(context):
     """Phone quiet and Do Not Disturb sync, on the signal loop (see penger_focus)."""
-    global FOCUS
+    global FOCUS, PLACES
     import penger_focus
     service = penger_focus.FocusService(CONF, context, get_desktop(), HUB.publish,
                                         log=lambda msg: print(f"focus: {msg}", file=sys.stderr, flush=True))
@@ -1742,6 +1749,11 @@ def start_focus(context):
     penger_desk.attach(service, presence=lambda: PRESENCE.snapshot() if PRESENCE else None, connected=HUB.connected)
     import penger_meeting
     penger_meeting.attach(service, connected=HUB.connected)
+    import penger_places
+    places = penger_places.Places(CONF)
+    places.watch(log=lambda msg: print(f"places: {msg}", file=sys.stderr, flush=True))
+    service.on_settings_changed(places.reload)
+    PLACES = places
     FOCUS = service
 
 

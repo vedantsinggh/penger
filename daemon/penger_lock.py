@@ -23,8 +23,9 @@ IDLE_BEFORE_LOCK = 30     # do not lock while the user has touched the machine w
 
 
 class AutoLock:
-    def __init__(self, presence, is_locked, idle_seconds, lock, log=lambda *_: None):
+    def __init__(self, presence, is_locked, idle_seconds, lock, log=lambda *_: None, lock_after=lambda: LOCK_AFTER):
         self._presence, self._is_locked, self._idle, self._lock, self._log = presence, is_locked, idle_seconds, lock, log
+        self._lock_after = lock_after  # shorter on a public network (penger_places)
         self.armed = False
         self._near_since = None
         self._away_since = None
@@ -58,7 +59,7 @@ class AutoLock:
             self._away_since = self._away_since or now
         elif peak is not None and peak > RECOVER_DBM:
             self._away_since = None
-        if self._away_since is None or now - self._away_since < LOCK_AFTER:
+        if self._away_since is None or now - self._away_since < self._lock_after():
             return None
 
         idle = self._idle()

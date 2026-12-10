@@ -149,7 +149,7 @@ class SettingsPage(Page):
         from .focus_settings import FocusSettings
         self._focus = FocusSettings(self)
 
-        for group in (phone, proximity, self._focus.group, internet, *feature_groups, system):
+        for group in (phone, proximity, *self._focus.groups, internet, *feature_groups, system):
             page.add(group)
         self.widget = page
 

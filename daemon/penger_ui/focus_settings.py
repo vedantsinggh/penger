@@ -26,6 +26,9 @@ class FocusSettings:
                           "While the camera or microphone is in use, the phone keeps quiet, and a call shows a "
                           "“Reply: In a Meeting” button that texts the caller (needs Texts on the laptop).",
                           "meeting-on", on_when_present=True))
+        from .places_settings import PlacesGroup
+        self.places = PlacesGroup(page)
+        self.groups = [self.group, self.places.group]  # what the Settings page shows, in order
 
     def add(self, row):
         self.group.add(row)
@@ -36,3 +39,4 @@ class FocusSettings:
     def shown(self):
         for refresh in self.refreshers:
             refresh()
+        self.places.shown()

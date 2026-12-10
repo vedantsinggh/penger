@@ -11,6 +11,11 @@ from pathlib import Path
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "penger"
 
 
+def place(args, report):
+    import penger_places
+    penger_places.command(CONF)(args, report)
+
+
 def switch(label, flag_name, on_when_present, usage):
     """A command that shows or flips one on/off flag file."""
     def command(args, report):
@@ -30,5 +35,6 @@ def switch(label, flag_name, on_when_present, usage):
 COMMANDS = {
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
+    "place": place,
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
 }

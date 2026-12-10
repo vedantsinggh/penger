@@ -38,6 +38,7 @@ away.
 | **Internet for the phone** | When the phone has no internet and the laptop is online through Ethernet or a second Wi-Fi card, the laptop starts a private hotspot and the phone joins it by itself. The password is worked out on each device from the pairing secret, never sent. Off by default: see [Connectivity](docs/connectivity.md#using-the-laptops-internet-on-the-phone). |
 | **Desk mode** | While your phone is beside the laptop and you're using it, the phone stays quiet (starred contacts' calls and alarms still ring) and its notifications show on the laptop. See [Quiet and focus](docs/focus.md). |
 | **Meeting guard** | While the laptop's camera or microphone is in use, the phone stays quiet, and an incoming call offers **Reply: In a Meeting** on the laptop. Off by default. See [Quiet and focus](docs/focus.md#meetings). |
+| **Places** | Mark Wi-Fi networks Home, Trusted or Public. On a public network the laptop locks sooner when the phone walks away, hides notification content and always asks before accepting files. See [Quiet and focus](docs/focus.md#places). |
 | **Do Not Disturb in step** | Switch on Do Not Disturb on either device and the other goes quiet too. See [Quiet and focus](docs/focus.md). |
 
 <p align="center">
@@ -173,6 +174,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger share-internet [on\|off]` | Start a hotspot for the phone when it has no internet |
 | `penger desk [on\|off]` | Desk mode: phone quiet while you work beside it |
 | `penger meeting [on\|off]` | Phone quiet while the camera or microphone is in use |
+| `penger place [home\|trusted\|public\|forget]` | Mark the current Wi-Fi network |
 | `penger dnd-sync [on\|off]` | Keep Do Not Disturb in step on both devices |
 
 ---
