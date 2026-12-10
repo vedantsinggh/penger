@@ -50,6 +50,7 @@ class ListenerService : Service() {
     private lateinit var callWatcher: CallBridge.Watcher
     private lateinit var batteryWatcher: BatteryBridge.Watcher
     private lateinit var smsCodes: LoginCodes.SmsWatcher
+    private lateinit var waker: SettingsWaker
     private lateinit var notifications: NotificationManager
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -83,9 +84,11 @@ class ListenerService : Service() {
             callWatcher = CallBridge.Watcher(applicationContext, scope)
             batteryWatcher = BatteryBridge.Watcher(applicationContext, scope)
             smsCodes = LoginCodes.SmsWatcher(applicationContext)
+            waker = SettingsWaker(applicationContext, scope).also { it.start() }
             beaconJob = scope.launch {
                 // Follows the switches in the app, rotates the beacon's tag every 30 seconds, and
-                // listens for the laptop asking for a hotspot while it is out of reach.
+                // listens for the laptop asking for a hotspot while it is out of reach. Woken by changes
+                // (see SettingsWaker), not every few seconds.
                 while (isActive) {
                     val token = store.load()?.token
                     callWatcher.sync(store.callsEnabled && store.listenEnabled)
@@ -99,7 +102,8 @@ class ListenerService : Service() {
                     beacon.sync(store.proximityEnabled && store.listenEnabled, store.load()?.token)
                     offlineBeacon.sync(reverseHotspot.sync(store.shareInternet && store.listenEnabled, token), token)
                     Around.tick(applicationContext, store.listenEnabled)
-                    delay(BEACON_TICK_MS)
+                    val timed = store.shareInternet && store.listenEnabled
+                    waker.sleep(SettingsWaker.nextTickMs(System.currentTimeMillis(), beacon.advertising || offlineBeacon.advertising, timed))
                 }
             }
         }
@@ -115,6 +119,7 @@ class ListenerService : Service() {
         if (::callWatcher.isInitialized) callWatcher.stop()
         if (::batteryWatcher.isInitialized) batteryWatcher.stop()
         if (::smsCodes.isInitialized) smsCodes.stop()
+        if (::waker.isInitialized) waker.stop()
         RecentPhotos.sync(applicationContext, scope, false)
         Around.tick(applicationContext, false)
         RingController.stop(this)
@@ -430,7 +435,6 @@ class ListenerService : Service() {
         private const val EXTRA_OFFER = "offer"
         private const val EXTRA_NOTICE = "notice"
         private const val FILE_OFFER_BASE = 5000
-        private const val BEACON_TICK_MS = 5_000L
         private const val FILE_OFFER_PROMPT_MS = 10 * 60_000L
         private const val ACTION_STOP_RING = "app.penger.STOP_RING"
         private const val RING_ID = 2

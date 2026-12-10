@@ -25,6 +25,9 @@ class Beacon(private val context: Context, private val role: Int = ROLE_PHONE) {
     private var callback: AdvertiseCallback? = null
     private var currentCounter = -1L
 
+    /** True while the beacon is on the air (its tag then has to change every [WINDOW_SECONDS]). */
+    val advertising get() = callback != null
+
     /** Makes the advertising match [enabled]: starts it, rotates the tag when the window changes, or stops it. */
     fun sync(enabled: Boolean, token: String?) {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
@@ -81,7 +84,7 @@ class Beacon(private val context: Context, private val role: Int = ROLE_PHONE) {
         const val ROLE_LAPTOP = 2
         const val ROLE_PHONE_OFFLINE = 3     // "I have no internet": asks the laptop to share its own
         const val ROLE_LAPTOP_AWAKE = 4      // the laptop is here and awake (for "Laptop left behind")
-        private const val WINDOW_SECONDS = 30L
+        const val WINDOW_SECONDS = 30L
 
         private fun hmac(key: ByteArray, message: ByteArray): ByteArray =
             Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key, "HmacSHA256")); doFinal(message) }

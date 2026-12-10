@@ -96,7 +96,7 @@ object Around {
 
     private const val STAND_UP_ID = 43
 
-    /** The service's five-second tick: keeps Android's background scan in step with the switch. */
+    /** The service's settings loop (woken by changes, see SettingsWaker): keeps Android's background scan in step with the switch. */
     fun tick(context: Context, running: Boolean) {
         LeftBehind.sync(context, running && LeftBehind.enabled(context))
     }
