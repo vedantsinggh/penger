@@ -1,6 +1,7 @@
 """Penger, the mascot: a round slate penguin with a cream belly and a coral beak, drawn with Cairo.
 
-No bitmaps. The drawing is a plain function of (state, time), so a still frame is the same code
+No bitmaps. Cairo draws into an image surface that GTK shows as a texture: a Gtk.DrawingArea's draw
+function would need the optional python3-gi-cairo bridge, which many desktops don't have. The drawing is a plain function of (state, time), so a still frame is the same code
 with t = 0. The widget animates only while it is on screen (mapped) and only if the desktop allows
 animations; otherwise it draws one still frame whenever its state changes, and costs nothing.
 
@@ -9,14 +10,25 @@ done, file received), alert (incoming call, low battery), busy (a transfer is ru
 """
 import math
 
-from gi.repository import GLib, Gtk
+import gi
+
+gi.require_version("Graphene", "1.0")
+from gi.repository import Gdk, GLib, Graphene, Gtk  # noqa: E402
+
+try:
+    import cairo
+except ImportError:  # no pycairo: Penger simply isn't drawn
+    cairo = None
 
 SLATE = (0x2B / 255, 0x34 / 255, 0x40 / 255)
 CREAM = (0xF6 / 255, 0xEB / 255, 0xD9 / 255)
 CORAL = (0xFF / 255, 0x8A / 255, 0x65 / 255)
 STATES = ("idle", "wave", "sleep", "cheer", "alert", "busy")
 ONE_SHOT = {"wave": 3.2, "cheer": 3.6}   # these play once, then settle back to idle
-FRAME_MS = 50                            # 20 fps is plenty for a bob and a wave
+FRAME_MS = 50                                # 20 fps is plenty for a bob and a wave
+# How long each state moves before Penger freezes on a still frame. Repainting costs the whole window
+# a redraw, so idle and sleep never animate, and the rest stop after a few seconds.
+RUN_FOR = {"wave": 3.2, "cheer": 3.6, "alert": 5.0, "busy": 8.0}
 
 
 def _ellipse(cr, x, y, rx, ry, rot=0.0):
@@ -176,32 +188,47 @@ def _extras(cr, width, height, scale, state, t):
     cr.restore()
 
 
-class Mascot(Gtk.DrawingArea):
+class Mascot(Gtk.Widget):
     """Penger as a widget. set_state() changes what he is doing; the rest is looked after here."""
 
     def __init__(self, size=120):
-        super().__init__(content_width=size, content_height=int(size * 1.1), halign=Gtk.Align.CENTER,
-                         valign=Gtk.Align.CENTER)
-        self.set_accessible_role(Gtk.AccessibleRole.IMG)
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.IMG)
+        self.set_size_request(size, int(size * 1.1))
         self.state = "idle"
         self._rest = "idle"
         self._t = 0.0
         self._timer = None
         self._settle = None
-        self.set_draw_func(self._draw)
-        self.connect("map", lambda *_: self._sync())
+        self.connect("map", self._mapped)
         self.connect("unmap", lambda *_: self._sync())
         settings = Gtk.Settings.get_default()
         if settings is not None:
             settings.connect("notify::gtk-enable-animations", lambda *_: self._sync())
+
+    def _mapped(self, *_):
+        self._t = 0.0
+        self._sync()
 
     @staticmethod
     def _animations_allowed():
         settings = Gtk.Settings.get_default()
         return bool(settings.get_property("gtk-enable-animations")) if settings is not None else True
 
-    def _draw(self, _area, cr, width, height):
-        draw_penger(cr, width, height, self.state, self._t if self._timer else 0.0)
+    def do_snapshot(self, snapshot):
+        if cairo is None:
+            return
+        width, height = self.get_width(), self.get_height()
+        scale = max(1, int(self.get_scale_factor()))
+        if width < 1 or height < 1:
+            return
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width * scale, height * scale)
+        cr = cairo.Context(surface)
+        cr.scale(scale, scale)
+        draw_penger(cr, width, height, self.state, self._t)
+        surface.flush()
+        texture = Gdk.MemoryTexture.new(width * scale, height * scale, Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
+                                        GLib.Bytes.new(surface.get_data()), surface.get_stride())
+        snapshot.append_texture(texture, Graphene.Rect().init(0, 0, width, height))
 
     def set_state(self, state):
         """The state Penger rests in. wave and cheer play for a few seconds, then he returns to it."""
@@ -238,7 +265,7 @@ class Mascot(Gtk.DrawingArea):
 
     def _sync(self):
         """Run the frame timer only while mapped, animations are allowed and Penger is moving."""
-        want = self.get_mapped() and self._animations_allowed()
+        want = self.get_mapped() and self._animations_allowed() and self._t < RUN_FOR.get(self.state, 0)
         if want and self._timer is None:
             self._timer = GLib.timeout_add(FRAME_MS, self._frame)
         elif not want and self._timer is not None:
@@ -253,4 +280,43 @@ class Mascot(Gtk.DrawingArea):
     def _frame(self):
         self._t += FRAME_MS / 1000.0
         self.queue_draw()
+        if self._t >= RUN_FOR.get(self.state, 0):
+            self._timer = None  # settled: stay on this frame until something changes
+            return False
         return True
+
+
+def mood(status, previous=None):
+    """(resting state, moment) for the service's /v1/status. The moment is "wave", "cheer" or None.
+
+    previous is the status before this one (None for the first), so a moment happens once, on the
+    change: the phone just connected, its battery just reached 100% on the charger, a file just landed.
+    """
+    status = status or {}
+    battery = (status.get("battery") or {}).get("phone") or {}
+    transfers = status.get("transfers") or []
+    call = status.get("call") or {}
+    connected = bool(status.get("phone_connected"))
+    low = "level" in battery and battery["level"] <= 15 and not battery.get("charging")
+    if call.get("state") == "ringing" or low:
+        rest = "alert"
+    elif any(t.get("state") in ("waiting", "receiving") for t in transfers):
+        rest = "busy"
+    elif not connected:
+        rest = "sleep"
+    else:
+        rest = "idle"
+    moment = None
+    if previous is not None:
+        old = (previous.get("battery") or {}).get("phone") or {}
+
+        def landed(s):
+            return {(t["name"], t["time"]) for t in s.get("transfers") or [] if t.get("state") == "done"}
+
+        if connected and not previous.get("phone_connected"):
+            moment = "wave"
+        elif landed(status) - landed(previous):
+            moment = "cheer"
+        elif battery.get("level", 0) >= 100 and battery.get("charging") and old.get("level", 100) < 100:
+            moment = "cheer"
+    return rest, moment

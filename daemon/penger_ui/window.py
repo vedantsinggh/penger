@@ -13,6 +13,7 @@ from . import client
 
 # name -> (module, class, sidebar title, icon). Modules are imported when their page is first shown.
 PAGES = {
+    "home": ("home", "HomePage", "Home", "user-home-symbolic"),
     "texts": ("texts", "TextsPage", "Texts", "mail-unread-symbolic"),
     "notifications": ("notifications", "NotificationsPage", "Notifications", "notifications-symbolic"),
     "notes": ("notes", "NotesPage", "Notes", "note-symbolic"),
@@ -45,6 +46,7 @@ CSS = b"""
 .drop-zone { border: 2px dashed alpha(currentColor, 0.25); }
 .drop-zone.drop-hover { border-color: var(--accent-color); background: alpha(var(--accent-bg-color), 0.12); }
 .status-dot { font-size: 18px; }
+.quick-action { padding: 0; }
 .status-dot.on { color: var(--success-color); }
 .status-dot.off { color: var(--warning-color); }
 .status-dot.down { color: var(--error-color); }
@@ -149,7 +151,7 @@ class PengerWindow(Adw.ApplicationWindow):
 
     def show_page(self, name):
         if name not in PAGES:
-            name = "texts"
+            name = "home"
         page = self.page(name)
         if self._current is not None and self._current is not page:
             self._current.hidden()
@@ -281,6 +283,6 @@ class PengerApp(Adw.Application):
         elif target in PAGES:
             win.show_page(target)
         elif win._current is None:
-            win.show_page("texts")
+            win.show_page("home")
         win.present()
         return 0

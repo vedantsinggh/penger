@@ -196,6 +196,7 @@ PRESENCE = None                              # the running penger_presence.Prese
 FOCUS = None                                 # the running penger_focus.FocusService (phone quiet, DND sync)
 PLACES = None                                # penger_places.Places: Home / Trusted / Public by Wi-Fi network
 LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
+CONNECT_HOOKS = []                           # called when a phone connects its event stream
 DISCONNECT_HOOKS = []                        # called when the last phone connection closes
 MOMENT_FEATURES = {}                         # features that follow MOMENTS (see penger_moments), once started
 FEATURE_REQUESTS = {}                        # path -> handler(request) for feature modules that read the body themselves
@@ -291,6 +292,8 @@ class Hub:
         penger_statusbar.FEED.changed()
         if FOCUS is not None:
             FOCUS.phone_connected()  # the phone starts fresh: tell it whether to be quiet
+        for hook in CONNECT_HOOKS:
+            hook()
         return q
 
     def unsubscribe(self, q):
@@ -913,6 +916,23 @@ PHONE_NOTIFICATIONS = PhoneNotifications()
 import penger_remote  # noqa: E402
 REMOTE = penger_remote.MediaRemote(CONF, HUB.publish, PhoneNotifications.save_image, HUB.connected)  # media remote, both ways
 LOOP_HOOKS.append(REMOTE.loop_hook)
+
+
+def _now_playing():
+    """For the app's Home page: what plays on the laptop (or, failing that, the phone). Cheap: in-memory state."""
+    try:
+        now = REMOTE.laptop.snapshot(with_art=False)
+        if now.get("status") == "Playing" and now.get("title"):
+            return {k: now.get(k, "") for k in ("title", "artist", "app")}
+        phone = REMOTE.phone.state
+        if phone and phone.get("title"):
+            return {"title": phone["title"], "artist": phone.get("artist", ""), "app": phone.get("app") or "Phone"}
+    except Exception:
+        pass
+    return None
+
+
+STATUS_HOOKS["now_playing"] = _now_playing
 DISCONNECT_HOOKS.append(REMOTE.phone_disconnected)
 import penger_live  # noqa: E402
 LIVE = penger_live.LiveItems(CONF, PHONE_NOTIFICATIONS._call,  # the phone's ongoing notifications, live
@@ -1720,6 +1740,10 @@ STATS = penger_stats.Stats(CONF / "stats.json", idle_seconds=lambda: get_desktop
 TRANSFERS.on_done.append(lambda direction: STATS.bump("files_sent" if direction == "to-phone" else "files_received"))
 MOMENTS.on("presence-tick", STATS.on_tick)
 STATUS_HOOKS["stats"] = STATS.snapshot
+# The phone can't read /v1/status (local only), so it gets the numbers as a "stats" event: on change at most
+# once a minute, and once right after it connects. Never queued: the next connect sends fresh ones.
+STATS.publish = lambda snap: HUB.publish({"type": "stats", "value": json.dumps(snap)}, queue_offline=False)
+CONNECT_HOOKS.append(lambda: STATS.push(force=True))
 FEATURE_POSTS["/v1/stats/bump"] = lambda msg: {"ok": STATS.bump(str(msg.get("key")))}  # the app: a to-do ticked
 import atexit  # noqa: E402
 atexit.register(STATS.flush)

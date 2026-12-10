@@ -30,6 +30,8 @@ class Stats:
         self._dirty = False
         self._written = 0.0
         self._last_check = None
+        self.publish = None      # fn(snapshot): tells the phone; set by the service
+        self._pushed = None      # (monotonic time, snapshot) of the last push
         self._load()
 
     def _load(self):
@@ -64,6 +66,7 @@ class Stats:
             self._data[key] += n
             self._dirty = True
             self._maybe_write(now)
+        self.push()
         return True
 
     def add_desk(self, seconds):
@@ -77,6 +80,7 @@ class Stats:
             d["desk_seconds"] += seconds
             self._dirty = True
             self._maybe_write(now)
+        self.push()
 
     def on_tick(self, state=None, **_):
         """The once-a-second presence tick (MOMENTS "presence-tick"): credit desk time every CHECK_EVERY s."""
@@ -102,6 +106,18 @@ class Stats:
             alive = d["last_desk_day"] in (d["date"], day(now - 86400))
             return {"desk_minutes": int(d["desk_seconds"] // 60), **{k: d[k] for k in COUNTERS},
                     "streak_days": d["streak"] if alive else 0}
+
+    def push(self, force=False):
+        """Tell the phone when the numbers changed, at most once a minute (force: it just connected)."""
+        if self.publish is None:
+            return
+        snap, mono = self.snapshot(), self._mono()
+        with self._lock:
+            last = self._pushed
+            if not force and last is not None and (last[1] == snap or mono - last[0] < WRITE_EVERY):
+                return
+            self._pushed = (mono, snap)
+        self.publish(snap)
 
     def _maybe_write(self, now):
         if self._dirty and now - self._written >= WRITE_EVERY:

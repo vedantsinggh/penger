@@ -124,6 +124,24 @@ class TestStats(unittest.TestCase):
         self.path.write_text("{not json")
         self.assertEqual(self.make().snapshot()["texts_sent"], 0)
 
+    def test_pushes_to_the_phone_on_change_at_most_once_a_minute(self):
+        s = self.make()
+        sent = []
+        s.publish = sent.append
+        s.bump("replies")
+        self.assertEqual(len(sent), 1)               # first change goes out
+        self.mono.t += 10
+        s.bump("replies")
+        self.assertEqual(len(sent), 1)               # too soon
+        self.mono.t += 60
+        s.bump("replies")
+        self.assertEqual(len(sent), 2)
+        self.assertEqual(sent[1]["replies"], 3)
+        s.push()                                     # nothing changed: nothing sent
+        self.assertEqual(len(sent), 2)
+        s.push(force=True)                           # a phone just connected
+        self.assertEqual(len(sent), 3)
+
     def test_cli_reads_the_file_when_the_service_is_down(self):
         s = ps.Stats(self.path)                      # real clock, as the CLI reads it
         s.bump("replies")
