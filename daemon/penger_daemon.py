@@ -29,6 +29,8 @@ CLI command: penger
   penger tray                       show system tray indicator (KDE Plasma & GNOME)
   penger battery [alerts|unplug] [on|off]
                                     both batteries; low-battery alerts (on), 80% unplug reminder (off)
+  penger notify <text>              show a notification on the phone
+  penger done -- <command...>       run a command, then tell the phone it finished (and how)
   penger media [on|off]             pause music and videos during phone calls (default on)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -964,6 +966,9 @@ def check_item(kind, value, allowed=("url", "text")):
             ok = False
         if not ok:
             return "bad call command"
+    if kind in ("notify", "timer"):
+        import penger_tasks
+        return penger_tasks.check(kind, value)
     if kind == "url":
         parts = urlparse(value)
         if parts.scheme not in ("http", "https") or not parts.netloc:
@@ -1379,7 +1384,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad request"})
 
         # "pull" (ask the phone for its clipboard) only makes sense laptop -> phone
-        allowed = ("url", "text", "pull", "clip", "ring", "notif-action", "files", "call") if self.path == "/v1/push" else ("url", "text", "clip")
+        allowed = ("url", "text", "pull", "clip", "ring", "notif-action", "files", "call",
+                   "notify", "timer") if self.path == "/v1/push" else ("url", "text", "clip")
         error = check_item(kind, value, allowed)
         if error:
             return self._json(400, {"ok": False, "error": error})
@@ -1974,6 +1980,9 @@ def main():
     elif cmd == "tray":
         subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("penger_tray.py"))],
                          stdin=subprocess.DEVNULL, start_new_session=True)
+    elif cmd in ("notify", "done"):
+        import penger_tasks
+        penger_tasks.notify_cli(sys.argv[2:], report) if cmd == "notify" else penger_tasks.done_cli(sys.argv[2:])
     elif cmd == "media":
         penger_media.cli(sys.argv[2:], CONF, report)
     elif cmd == "battery":

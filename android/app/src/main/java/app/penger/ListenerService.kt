@@ -162,6 +162,7 @@ class ListenerService : Service() {
                 "files" -> runCatching { handleFileOffer(JSONObject(value).getJSONArray("files")) }
                 "ring" -> if (value == "start") startRinging() else stopRinging()
                 "notes-changed" -> NotesSync.request(applicationContext)
+                "notify" -> LaptopMessages.show(applicationContext, id, value)
                 "battery" -> { BatteryBridge.onLaptop(applicationContext, value); setStatus(ListenerState.status.value) }
                 "notif-action" -> runCatching {
                     val action = JSONObject(value)

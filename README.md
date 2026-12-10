@@ -153,6 +153,8 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger autolock [on\|off]` | Lock when the phone walks away |
 | `penger unlock [on\|off\|forget\|status]` | Unlock with the phone |
 | `penger hotspot [on\|off\|test]` | Ask the phone for a hotspot when offline |
+| `penger notify <text>` | Show a notification on the phone (text can also come from standard input) |
+| `penger done -- <command...>` | Run a command, then tell the phone whether it worked and how long it took; exits with the command's own code |
 | `penger media [on\|off]` | Pause music and videos during phone calls (on by default) |
 | `penger battery [alerts\|unplug] [on\|off]` | Both batteries; low-battery alerts (on by default) and the 80% unplug reminder (off) |
 
