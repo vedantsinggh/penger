@@ -64,6 +64,29 @@ def set_tray(on):
             pass
 
 
+SECTIONS = [
+    ("Connection", ["Phone", "Internet", "This desktop"]),
+    ("Notifications & texts", ["Battery", "Live activities"]),
+    ("Proximity & security", ["Phone proximity", "Quiet and focus", "Places", "When you come and go",
+                              "Lock my secrets when I leave"]),
+    ("Calls & media", ["Calls", "Media"]),
+    ("Files & clipboard", ["Photos", "Browser", "Phone files"]),
+    ("Automation & extras", ["Hooks", "Commands from the phone", "Around you"]),
+]
+
+
+def action_rows(widget):
+    """Every row (ActionRow and its switch subclass) inside a widget."""
+    found, child = [], widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Adw.ActionRow):
+            found.append(child)
+        else:
+            found += action_rows(child)
+        child = child.get_next_sibling()
+    return found
+
+
 class SettingsPage(Page):
     title = "Settings"
     icon = "emblem-system-symbolic"
@@ -72,7 +95,6 @@ class SettingsPage(Page):
         self._presence_busy = False
         self._pair_dialog = None
         self._was_connected = None
-        page = Adw.PreferencesPage()
 
         # ---- phone -----------------------------------------------------------------
         phone = Adw.PreferencesGroup(title="Phone")
@@ -164,9 +186,68 @@ class SettingsPage(Page):
         from .focus_settings import FocusSettings
         self._focus = FocusSettings(self)
 
-        for group in (phone, proximity, *self._focus.groups, internet, *feature_groups, system):
-            page.add(group)
-        self.widget = page
+        self.widget = self._sections_view(
+            [phone, proximity, *self._focus.groups, internet, *feature_groups, system])
+
+    def _sections_view(self, groups):
+        """The groups under six headings, with a search field that narrows them to the rows that match."""
+        by_title = {g.get_title(): g for g in groups}
+        self._section_groups = []  # [(heading label, [groups])]
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=18, margin_bottom=24,
+                         margin_start=12, margin_end=12)
+        self._search = Gtk.SearchEntry(placeholder_text="Search settings", hexpand=True)
+        self._search.connect("search-changed", lambda e: self._filter(e.get_text()))
+        column.append(self._search)
+        placed = set()
+        for index, (name, titles) in enumerate(SECTIONS):
+            mine = [by_title[t] for t in titles if t in by_title]
+            placed.update(titles)
+            if index == len(SECTIONS) - 1:  # anything new that nobody filed yet lands in the last section
+                mine += [g for t, g in by_title.items() if t not in placed]
+            heading = Gtk.Label(label=name, xalign=0, css_classes=["title-3"])
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+            box.append(heading)
+            for group in mine:
+                box.append(group)
+            column.append(box)
+            self._section_groups.append((box, mine))
+        self._hidden_rows = None
+        self._no_match = Gtk.Label(label="No setting matches that. Try fewer letters?", visible=False,
+                                   css_classes=["dim-label"], margin_top=12)
+        column.append(self._no_match)
+        return Gtk.ScrolledWindow(child=Adw.Clamp(child=column, maximum_size=640), vexpand=True,
+                                  hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def _filter(self, query):
+        words = query.lower().split()
+        everything = [g for _box, groups in self._section_groups for g in groups]
+        if words and self._hidden_rows is None:  # remember which rows hid themselves, to put them back
+            self._hidden_rows = {row: row.get_visible() for g in everything for row in action_rows(g)}
+        shown_any = False
+        for box, groups in self._section_groups:
+            section_hit = False
+            for group in groups:
+                rows = action_rows(group)
+                title = (group.get_title() or "").lower()
+                whole = bool(words) and all(w in title for w in words)
+                hits = 0
+                for row in rows:
+                    text = f"{row.get_title()} {row.get_subtitle()}".lower()
+                    match = not words or whole or all(w in text for w in words)
+                    match = match and (self._hidden_rows or {}).get(row, True) if words else match
+                    saved = (self._hidden_rows or {}).get(row, True)
+                    if words:
+                        row.set_visible(match and saved)
+                    elif self._hidden_rows is not None:
+                        row.set_visible(saved)
+                    hits += match
+                group.set_visible(not words or hits > 0)
+                section_hit = section_hit or not words or hits > 0
+            box.set_visible(section_hit)
+            shown_any = shown_any or section_hit
+        if not words:
+            self._hidden_rows = None
+        self._no_match.set_visible(bool(words) and not shown_any)
 
     def _capability_rows(self):
         sys.path.insert(0, str(DAEMON_DIR))
