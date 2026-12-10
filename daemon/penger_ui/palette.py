@@ -46,6 +46,9 @@ def entries(window):
              for name, (_m, _c, title, _i) in PAGES.items()]
     items += [(title, "Action", lambda run=run: run(window)) for _id, title, _icon, run in QUICK if _id != "commands"]
     items.append(("Pair a phone", "Action", lambda: window.show_page("settings").show_pairing()))
+    from . import theme
+    items += [(f"Accent: {title}", "Setting", lambda name=name: theme.choose(name))
+              for name, (title, *_rest) in theme.THEMES.items()]
     settings = window.page("settings")
     settings.shown()  # reads the flag files, so the switches show their true state
     for row in switch_rows(settings.widget):

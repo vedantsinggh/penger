@@ -166,6 +166,13 @@ class SettingsPage(Page):
         self._tray = Adw.SwitchRow(title="Show tray icon", subtitle="Quick actions from the panel, at every login.")
         self._tray_handler = self._tray.connect("notify::active", lambda row, *_: set_tray(row.get_active()))
         system.add(self._tray)
+        from . import theme
+        names = list(theme.THEMES)
+        self._theme = Adw.ComboRow(title="Accent colour", subtitle="Penger's coral, your desktop's accent, or ice blue.",
+                                   model=Gtk.StringList.new([theme.THEMES[n][0] for n in names]))
+        self._theme.set_selected(names.index(theme.current()))
+        self._theme.connect("notify::selected", lambda row, *_: theme.choose(names[row.get_selected()]))
+        system.add(self._theme)
         for row in self._capability_rows():
             system.add(row)
 

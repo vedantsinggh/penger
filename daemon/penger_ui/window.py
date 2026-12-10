@@ -66,6 +66,8 @@ class PengerWindow(Adw.ApplicationWindow):
         css = Gtk.CssProvider()
         css.load_from_data(CSS, -1)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        from . import theme
+        theme.apply()  # the accent colour and light or dark, from ~/.config/penger/theme
 
         # ---- sidebar: status card + page list ----------------------------------------
         self._dot = Gtk.Label(label="●", css_classes=["status-dot", "down"], valign=Gtk.Align.CENTER)
