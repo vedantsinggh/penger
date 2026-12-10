@@ -1613,6 +1613,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if kind == "url":  # phone -> laptop
             open_in_browser(value)
+            BROWSER.phone_link(value)  # for the browser extension's "From your phone" list
             notify("Opened from phone", urlparse(value).netloc)
         elif kind == "code":  # a login code the phone found: never logged
             if not login_codes().receive(value):
@@ -1668,6 +1669,9 @@ FEATURE_REQUESTS["/v1/camera"] = penger_relay.local_only(CAMERA.handle_request)
 FEATURE_REQUESTS["/v1/camera/result"] = CAMERA.handle_result
 import penger_recent_calls  # noqa: E402
 penger_recent_calls.attach(RELAY, FEATURE_REQUESTS)
+import penger_browser  # noqa: E402  (the browser extension, through its native-messaging host)
+BROWSER = penger_browser.Browser(HUB.publish)
+FEATURE_REQUESTS["/v1/browser"] = penger_relay.local_only(BROWSER.handle)
 
 
 # --- notes: synced with the phone whenever it is connected -------------------------------

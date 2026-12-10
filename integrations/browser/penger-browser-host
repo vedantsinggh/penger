@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Penger's native-messaging host: the browser extension's only way to reach the Penger service.
+
+The browser starts this script when the extension sends a message and stops it when the extension is
+done, so it is not running otherwise. It speaks the WebExtension native-messaging framing on stdin
+and stdout (a 4-byte length, then JSON) and passes each request to the local service at
+https://127.0.0.1, with the service's own token and certificate. The extension itself has no network
+permission, and only the requests listed in OPS get through.
+
+install.sh registers it for Firefox and the Chromium family as "app.penger.browser".
+"""
+import http.client
+import json
+import os
+import ssl
+import struct
+import sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "penger"
+PORT = int(os.environ.get("PENGER_PORT", "8765"))
+OPS = ("tab", "tabs", "text", "recent")
+MAX_MESSAGE = 1 << 20   # the browser allows 1 MB from the host; requests are far smaller
+
+
+def read_message(stream):
+    """The next message, or None when the browser closed the pipe."""
+    header = stream.read(4)
+    if len(header) < 4:
+        return None
+    (length,) = struct.unpack("=I", header)
+    if length > MAX_MESSAGE:
+        raise ValueError("message too long")
+    return json.loads(stream.read(length))
+
+
+def write_message(stream, obj):
+    data = json.dumps(obj).encode()
+    stream.write(struct.pack("=I", len(data)))
+    stream.write(data)
+    stream.flush()
+
+
+def call_service(msg, conf=CONF, port=PORT):
+    """POST one request to /v1/browser and return the service's JSON reply."""
+    try:
+        token = (conf / "token").read_text().strip()
+        ctx = ssl.create_default_context(cafile=str(conf / "cert.pem"))  # trust only Penger's own certificate
+    except OSError:
+        return {"ok": False, "error": "Penger isn't set up on this laptop yet. Run penger pair."}
+    ctx.check_hostname = False
+    conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=10)
+    try:
+        conn.request("POST", "/v1/browser", json.dumps(msg),
+                     {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        reply = json.loads(conn.getresponse().read() or b"{}")
+    except (OSError, ValueError):
+        return {"ok": False, "error": "The Penger service isn't running."}
+    finally:
+        conn.close()
+    return reply if isinstance(reply, dict) else {"ok": False, "error": "bad reply"}
+
+
+def answer(msg, call=call_service):
+    if not isinstance(msg, dict) or msg.get("op") not in OPS:
+        return {"ok": False, "error": "unknown request"}
+    return call(msg)
+
+
+def main(stdin=None, stdout=None):
+    stdin = stdin or sys.stdin.buffer
+    stdout = stdout or sys.stdout.buffer
+    while True:
+        try:
+            msg = read_message(stdin)
+        except ValueError:
+            return 1
+        if msg is None:
+            return 0
+        write_message(stdout, answer(msg))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

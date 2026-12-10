@@ -69,6 +69,39 @@ if [ "$DESKTOP" = "GNOME" ] || command -v nautilus >/dev/null 2>&1 || [ -d "$DAT
   say "Files:     right-click a file > Scripts > Send to Phone"
 fi
 
+# Browser extension: register its native-messaging host with each installed browser (docs/browser.md).
+# The host is started by the browser only while the extension sends something.
+HOST="$REPO/integrations/browser/penger-browser-host"
+EXTENSION_ID="biikekcckkfckhbcbdegjlplgfdhjbfn"   # fixed by the "key" in the extension's manifest.json
+BROWSERS=""
+host_manifest() {  # $1 = folder, $2 = "allowed_extensions" or "allowed_origins" line
+  mkdir -p "$1"
+  cat > "$1/app.penger.browser.json" <<JSON
+{
+  "name": "app.penger.browser",
+  "description": "Penger browser extension helper",
+  "path": "$HOST",
+  "type": "stdio",
+  $2
+}
+JSON
+}
+for dir in "$HOME/.mozilla" "$HOME/.librewolf"; do
+  if [ -d "$dir" ]; then
+    host_manifest "$dir/native-messaging-hosts" '"allowed_extensions": ["penger@penger.app"]'
+    BROWSERS="$BROWSERS $(basename "$dir" | tr -d .)"
+  fi
+done
+for name in google-chrome google-chrome-beta google-chrome-unstable chromium BraveSoftware/Brave-Browser microsoft-edge vivaldi; do
+  if [ -d "$CONF/$name" ]; then
+    host_manifest "$CONF/$name/NativeMessagingHosts" "\"allowed_origins\": [\"chrome-extension://$EXTENSION_ID/\"]"
+    BROWSERS="$BROWSERS $(basename "$name")"
+  fi
+done
+if [ -n "$BROWSERS" ]; then
+  say "browsers: $BROWSERS  (load integrations/browser/extension: docs/browser.md)"
+fi
+
 if [ "$START" -eq 1 ]; then
   systemctl --user daemon-reload
   systemctl --user enable penger

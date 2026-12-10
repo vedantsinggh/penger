@@ -174,6 +174,7 @@ class ListenerService : Service() {
             if (seen.size > MAX_SEEN) seen.remove(seen.first())
             when (event.optString("type")) {
                 "url" -> showLink(id, value)
+                "tabs" -> BrowserTabs.show(applicationContext, id, value)
                 "text" -> copyText(id, value)
                 "clip" -> if (Store(applicationContext).clipboardSync) ClipboardSync.apply(applicationContext, value)
                 "clip-image" -> ClipImages.receive(applicationContext, scope, Store(applicationContext), value)

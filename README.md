@@ -52,6 +52,7 @@ away.
 | **Was that you?** | When the laptop is unlocked, or a wrong password is typed, while your phone is away from it, the phone asks you, with **Lock it now** and **It was me**. Needs proximity. See [Coming and going](docs/coming-and-going.md). |
 | **Walk and talk** | Get up during a call you hear through the laptop and the call moves back to the phone; sit down again and it comes back. See [Coming and going](docs/coming-and-going.md#walk-and-talk). |
 | **Welcome back** | Come back after a while and one card on the laptop sums up the texts, missed calls and notifications you missed, with **Open Texts** and **Call back**. Optionally one line about what the texts say, from a local Ollama (off by default). See [Coming and going](docs/coming-and-going.md#welcome-back). |
+| **Browser extension** | **Send tab to phone**, **Send all tabs** and right-click **Send link / selection to phone** in Firefox and Chrome-family browsers, plus a list of the links the phone sent here lately. The extension has no network access; a small helper the browser starts on demand talks to Penger. See [Browser extension](docs/browser.md). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
