@@ -110,6 +110,8 @@ COMMANDS = {
     "call-notes": switch("Opening People/<name>.md when that person calls, and logging the call in it",
                          "call-notes-on", True, "call-notes"),
     "standup": lambda args, report: __import__("penger_standup").cli(CONF, args, report),
+    "reading": switch("Reading mode (the screen stays on while the phone is right beside you)", "reading-on", True,
+                      "reading"),
     "timezone": lambda args, report: __import__("penger_timezone").cli(CONF, args, report),
     "lastseen": lambda args, report: __import__("penger_lastseen").cli(CONF, args, report),
 }

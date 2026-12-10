@@ -61,6 +61,7 @@ away.
 | **Travel time zone** | When the phone changes time zone, the laptop asks once and follows. Off by default: see [Around you](docs/around-you.md#travel-time-zone). |
 | **Call notes** | When someone calls, their note in `~/Notes/Penger/People` opens; after the call it gets the date and length. Off by default: see [Around you](docs/around-you.md#call-notes). |
 | **Stand-up nudge** | After a long stretch at the laptop the phone suggests a break, and the reminder clears once you've really walked off with it. Off by default: see [Around you](docs/around-you.md#stand-up-nudge). |
+| **Reading mode** | With the phone right beside the laptop, the screen doesn't dim while you read; walk away and it locks as usual. Off by default: see [Around you](docs/around-you.md#reading-mode). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -224,6 +225,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger timezone [on\|off\|always]` | Follow the phone's time zone, asking first or always (off by default) |
 | `penger call-notes [on\|off]` | Open a caller's note in `People/` and log the call in it (off by default) |
 | `penger standup [on\|off\|<minutes>]` | Suggest a break after this long at the laptop (off by default) |
+| `penger reading [on\|off]` | Keep the screen on while the phone is beside you (off by default) |
 
 ---
 

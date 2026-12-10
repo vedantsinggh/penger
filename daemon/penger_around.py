@@ -49,6 +49,9 @@ class Around:
         self.features["stand_up"] = penger_standup.StandUp(
             self.conf, self.moments, self.publish, self.connected, lambda: self.desktop().idle_seconds(),
             notify=self._notify, log=_log)
+        import penger_reading
+        self.features["reading"] = penger_reading.ReadingMode(
+            self.conf, self.moments, lambda: self.desktop().idle_seconds(), self._laptop_battery, log=_log)
         import penger_callnotes
         self.features["call_notes"] = penger_callnotes.CallNotes(self.conf, self.events, log=_log)
         import penger_tagged

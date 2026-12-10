@@ -56,6 +56,10 @@ def groups():
                  "After 50 minutes at the laptop the phone suggests a break, and the reminder goes away once you "
                  "have really walked off with the phone. Other lengths: penger standup <minutes>.",
                  "standup-on", on_when_present=True),
+        flag_row("Reading mode",
+                 "While the phone is right beside the laptop, the screen doesn't dim or lock by itself, for up to "
+                 "20 minutes after your last keypress. Not on battery below 20%. Walking away still locks.",
+                 "reading-on", on_when_present=True),
     ]
     for row in rows:
         group.add(row)

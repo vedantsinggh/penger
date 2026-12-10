@@ -105,3 +105,18 @@ count starts again. Skipping a break doesn't nag; it just stops counting.
 
 Off by default: `penger standup on`, `penger standup 30` for another length, or **Settings → Around
 you**.
+
+## Reading mode
+
+You're reading a long article and not touching anything. Normally the screen would dim after a few
+minutes; with your phone right beside the laptop, it doesn't. Walk away with the phone and it locks
+as usual.
+
+- While the phone reads as near, the laptop holds the screensaver off (`org.freedesktop.ScreenSaver`
+  Inhibit) and lets go the moment the phone moves off.
+- A phone left on the desk doesn't keep the screen on forever: the hold ends 20 minutes after your
+  last keypress.
+- It never holds the screen on while on battery below 20%.
+
+Off by default (it delays the idle lock): `penger reading on`, or **Settings → Around you**. Needs
+proximity.
