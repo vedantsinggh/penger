@@ -52,6 +52,10 @@ def groups():
                  "When someone calls who has a note in ~/Notes/Penger/People (named as on the phone), it opens, "
                  "and the date and length of the call are added after you hang up.", "call-notes-on",
                  on_when_present=True),
+        flag_row("Stand-up nudge",
+                 "After 50 minutes at the laptop the phone suggests a break, and the reminder goes away once you "
+                 "have really walked off with the phone. Other lengths: penger standup <minutes>.",
+                 "standup-on", on_when_present=True),
     ]
     for row in rows:
         group.add(row)

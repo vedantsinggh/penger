@@ -36,10 +36,11 @@ import kotlinx.coroutines.launch
  */
 object Around {
     /** Event types from the laptop that these features handle. */
-    val EVENTS = setOf("left-behind", "phone-left")
+    val EVENTS = setOf("left-behind", "phone-left", "stand-up")
 
     fun onEvent(context: Context, type: String, value: String) {
         when (type) {
+            "stand-up" -> standUp(context, value)
             "left-behind" -> LeftBehind.onLaptop(context, value)
             "phone-left" -> OutTodos.leaving(context) // the laptop saw this phone walk away
         }
@@ -68,6 +69,32 @@ object Around {
 
     @Volatile private var wasConnected = false
     @Volatile private var connectedAt = 0L
+
+    /**
+     * The stand-up nudge: one soft notification after a long stretch at the laptop. A tap doesn't clear
+     * it; the laptop does, once this phone has really been away from it ({"state": "done"}).
+     */
+    private fun standUp(context: Context, raw: String) {
+        val json = runCatching { org.json.JSONObject(raw) }.getOrNull() ?: return
+        val notifications = context.getSystemService(android.app.NotificationManager::class.java)
+        if (json.optString("state") != "start") return notifications.cancel(STAND_UP_ID)
+        notifications.createNotificationChannel(
+            android.app.NotificationChannel("stand_up", "Stand-up nudge", android.app.NotificationManager.IMPORTANCE_LOW),
+        )
+        val minutes = json.optInt("minutes", 50).coerceIn(1, 240)
+        notifications.notify(
+            STAND_UP_ID,
+            androidx.core.app.NotificationCompat.Builder(context, "stand_up")
+                .setSmallIcon(R.drawable.ic_stat_penger)
+                .setContentTitle("Time to stand up")
+                .setContentText("$minutes minutes at the laptop. Walk away with your phone for a minute.")
+                .setOngoing(true)
+                .setTimeoutAfter(60 * 60_000L)
+                .build(),
+        )
+    }
+
+    private const val STAND_UP_ID = 43
 
     /** The service's five-second tick: keeps Android's background scan in step with the switch. */
     fun tick(context: Context, running: Boolean) {

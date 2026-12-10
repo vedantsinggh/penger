@@ -23,6 +23,15 @@ class Around:
         import penger_lastseen  # small, and it must hear presence from the first tick
         self.last_seen = penger_lastseen.LastSeen(conf, moments, self.ssid, connected)
 
+    def _notify(self, title, body):
+        from gi.repository import GLib
+        self.notify_call("Notify", ("Penger", 0, "", title, GLib.markup_escape_text(body), [], {}, -1),
+                         "(susssasa{sv}i)", "(u)")
+
+    def _laptop_battery(self):
+        """{"level", "charging"} of the laptop, or None."""
+        return self.battery.snapshot().get("laptop") if self.battery else None
+
     def ssid(self):
         places = self.places()
         return places.ssid if places else None
@@ -36,6 +45,10 @@ class Around:
         """A LOOP_HOOKS entry: runs once on the service's signal loop."""
         from gi.repository import GLib
         self._start_left_behind(context)
+        import penger_standup
+        self.features["stand_up"] = penger_standup.StandUp(
+            self.conf, self.moments, self.publish, self.connected, lambda: self.desktop().idle_seconds(),
+            notify=self._notify, log=_log)
         import penger_callnotes
         self.features["call_notes"] = penger_callnotes.CallNotes(self.conf, self.events, log=_log)
         import penger_tagged

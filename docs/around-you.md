@@ -90,3 +90,18 @@ has a new line: `- 10 Dec 2026 14:02, call, 12 min`.
   only the top folder), so these notes stay on the laptop.
 
 Off by default: `penger call-notes on`, or **Settings → Around you**.
+
+## Stand-up nudge
+
+After 50 minutes at the laptop, the phone gives one soft, silent notification: time to stand up. A
+tap doesn't clear it. It goes away when you actually walk off with the phone for a minute, and the
+count starts again. Skipping a break doesn't nag; it just stops counting.
+
+- Only time you're using the laptop counts. Five minutes untouched counts as a break too, so it works
+  without proximity.
+- When the phone isn't connected, the reminder shows on the laptop instead.
+- No timer of its own: it rides on the laptop's existing once-a-second beacon check and asks for idle
+  time once a minute, only while switched on.
+
+Off by default: `penger standup on`, `penger standup 30` for another length, or **Settings → Around
+you**.

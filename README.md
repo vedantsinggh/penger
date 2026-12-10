@@ -60,6 +60,7 @@ away.
 | **At my desk, on my way out** | To-dos tagged `@desk` pop up on the laptop when you sit down, `@out` ones on the phone when you leave. Share anything to **At my desk** on the phone to add it. See [Around you](docs/around-you.md#at-my-desk-on-my-way-out). |
 | **Travel time zone** | When the phone changes time zone, the laptop asks once and follows. Off by default: see [Around you](docs/around-you.md#travel-time-zone). |
 | **Call notes** | When someone calls, their note in `~/Notes/Penger/People` opens; after the call it gets the date and length. Off by default: see [Around you](docs/around-you.md#call-notes). |
+| **Stand-up nudge** | After a long stretch at the laptop the phone suggests a break, and the reminder clears once you've really walked off with it. Off by default: see [Around you](docs/around-you.md#stand-up-nudge). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -222,6 +223,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger desk-todos [on\|off]` | Show `@desk` to-dos when you sit down at the laptop (on by default) |
 | `penger timezone [on\|off\|always]` | Follow the phone's time zone, asking first or always (off by default) |
 | `penger call-notes [on\|off]` | Open a caller's note in `People/` and log the call in it (off by default) |
+| `penger standup [on\|off\|<minutes>]` | Suggest a break after this long at the laptop (off by default) |
 
 ---
 
