@@ -44,12 +44,13 @@ object Transfers {
     @Volatile var onIdle: (() -> Unit)? = null
 
     private fun tracked(scope: CoroutineScope, block: suspend () -> Unit) {
-        running.incrementAndGet()
+        HomeData.transfers.value = running.incrementAndGet()
         scope.launch(Dispatchers.IO) {
             try {
                 block()
             } finally {
-                if (running.decrementAndGet() == 0) onIdle?.invoke()
+                HomeData.transfers.value = running.decrementAndGet()
+                if (running.get() == 0) onIdle?.invoke()
             }
         }
     }
@@ -185,6 +186,7 @@ object Transfers {
             }
             val tap = if (files.size == 1) lastSaved?.let { openFile(context, it.first, it.second) } else openDownloads(context)
             notice.finish("Received $title", "Saved in Downloads/$RECEIVE_FOLDER. Tap to open.", tap)
+            HomeData.cheer()
         } catch (e: Exception) {
             notice.finish("Couldn't receive $title", e.message ?: "Unexpected error")
         }

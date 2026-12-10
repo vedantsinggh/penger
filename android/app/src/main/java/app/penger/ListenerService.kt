@@ -182,7 +182,9 @@ class ListenerService : Service() {
         val value = event.optString("value")
         if (id.isNotEmpty() && seen.add(id)) {
             if (seen.size > MAX_SEEN) seen.remove(seen.first())
+            HomeData.record(event.optString("type"), value)
             when (val type = event.optString("type")) {
+                "stats" -> HomeData.onStats(value)
                 in Around.EVENTS -> Around.onEvent(applicationContext, type, value)
                 "url" -> showLink(id, value)
                 "tabs" -> BrowserTabs.show(applicationContext, id, value)

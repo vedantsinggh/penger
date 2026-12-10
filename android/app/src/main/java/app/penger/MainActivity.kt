@@ -207,6 +207,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                     },
                 )
             } else {
+                HomeScreen(paired, resumeTick) {}
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),

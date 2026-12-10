@@ -122,6 +122,7 @@ object CallBridge {
                 TelephonyManager.EXTRA_STATE_IDLE -> { ringing = false; lastDialed = null; lastNumber = ""; "ended" to "" }
                 else -> return
             }
+            HomeData.call.value = state
             val key = "$state/$who"
             if (key == lastState) return // Android sends each change more than once
             lastState = if (state == "ended") "" else key
