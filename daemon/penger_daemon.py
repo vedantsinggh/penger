@@ -56,6 +56,8 @@ CLI command: penger
   penger remote [on|off]            media remote both ways: control the phone's and the laptop's music (default on)
   penger status [--json|--follow|--short]
                                     the phone's status; --follow prints a JSON line per change (for Waybar)
+  penger commands [on|off]          commands the phone can run on the laptop (default on: Lock, Suspend, Mute
+                                    and your own from ~/.config/penger/commands.toml)
   penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -1625,8 +1627,19 @@ class Handler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True})
 
 
+def _suspend():
+    import penger_lock
+    penger_lock.suspend_now()
+
+
+import penger_actions  # noqa: E402  (commands the phone can run, defined on the laptop)
+ACTIONS = penger_actions.PhoneCommands(CONF, lock=lambda: get_desktop().lock_screen(), suspend=_suspend,
+                                       notify=notify, log=lambda msg: print(msg, file=sys.stderr, flush=True))
+
 # Phone -> laptop endpoints whose logic lives in a feature module: path -> handler(msg) -> reply dict.
 FEATURE_POSTS = {
+    "/v1/commands": ACTIONS.list,
+    "/v1/commands/run": ACTIONS.run,
     "/v1/battery": penger_statusbar.notifying(BATTERY.phone_report),
     "/v1/laptop/ring": RING.request,
     **REMOTE.posts(),

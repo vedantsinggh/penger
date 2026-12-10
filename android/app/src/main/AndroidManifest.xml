@@ -118,6 +118,18 @@
             android:name=".MediaRemote$Buttons"
             android:exported="false" />
 
+        <!-- Quick Settings tile: run a command the laptop offers (lock, suspend, mute, your own) -->
+        <service
+            android:name=".LaptopCommandsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_penger"
+            android:label="Laptop commands"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

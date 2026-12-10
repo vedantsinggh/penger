@@ -65,7 +65,13 @@ def status(args, _report):
     penger_statusbar.cli(CONF, args)
 
 
+def commands(args, report):
+    import penger_actions
+    penger_actions.cli(CONF, args, report)
+
+
 COMMANDS = {
+    "commands": commands,
     "status": status,
     "hooks": hooks,
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),

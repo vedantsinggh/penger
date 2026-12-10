@@ -34,4 +34,16 @@ def groups():
     ]
     for row in rows:
         hooks.add(row)
-    return [hooks], rows
+    commands = Adw.PreferencesGroup(
+        title="Commands from the phone",
+        description="Lock, Suspend and Mute are built in. Add your own in commands.toml; the phone shows "
+                    "them in its app and its “Laptop commands” tile. See docs/phone-commands.md.")
+    command_rows = [
+        flag_row("Let my phone run these commands",
+                 "The phone can only pick a command listed here, never send one of its own.",
+                 "phone-commands-off", on_when_present=False),
+        _open_folder_row("Commands file", "commands.toml in the Penger settings folder.", CONF),
+    ]
+    for row in command_rows:
+        commands.add(row)
+    return [hooks, commands], rows + command_rows
