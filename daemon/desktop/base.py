@@ -118,11 +118,33 @@ class DesktopEnvironment:
         on_change: Callable[[str], None],
         is_enabled: Callable[[], bool],
         max_body: int = 1024 * 1024,
+        on_image: Optional[Callable[[bytes], None]] = None,
+        max_image: int = 10 << 20,
     ) -> Any:
         """Starts a background watcher for clipboard changes.
-        When new text is copied (and not sensitive/echo), calls on_change(text).
-        Returns a thread or watcher handle."""
+        When new text is copied (and not sensitive/echo), calls on_change(text); when an image
+        is copied, calls on_image(png bytes) if given. Returns a thread or watcher handle."""
         raise NotImplementedError
+
+    def get_clipboard_image(self, max_bytes: int) -> Optional[bytes]:
+        """The clipboard's image as PNG, or None (no image, too big, or unsupported)."""
+        return None
+
+    def set_clipboard_image(self, png: bytes) -> bool:
+        """Puts a PNG image on the clipboard. Returns True on success."""
+        return False
+
+    def set_clipboard_secret(self, text: str) -> Optional[Callable[[], None]]:
+        """Puts a secret (a login code) on the clipboard, kept out of clipboard history where the
+        desktop allows. Returns clear(): empties the clipboard if it still holds this text. None on failure."""
+        if not self.set_clipboard_text(text):
+            return None
+
+        def clear():
+            if self.get_clipboard_text() == text:
+                self.set_clipboard_text("")
+
+        return clear
 
     # ---- File Manager Integration ----
 

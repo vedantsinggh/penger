@@ -49,6 +49,7 @@ class NotificationMirrorService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        LoginCodes.fromNotification(applicationContext, sbn, appLabel(sbn)) // has its own switch, apart from mirroring
         val store = Store(applicationContext)
         if (!store.mirrorNotifications || !worthMirroring(sbn)) return
         val pairing = store.load() ?: return

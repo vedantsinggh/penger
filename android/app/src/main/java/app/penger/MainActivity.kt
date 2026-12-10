@@ -291,6 +291,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                         )
                     }
                 }
+                LoginCodesCard()
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

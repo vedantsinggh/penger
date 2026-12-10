@@ -47,6 +47,7 @@ class ListenerService : Service() {
     private lateinit var hotspotWatcher: HotspotWatcher
     private lateinit var callWatcher: CallBridge.Watcher
     private lateinit var batteryWatcher: BatteryBridge.Watcher
+    private lateinit var smsCodes: LoginCodes.SmsWatcher
     private lateinit var notifications: NotificationManager
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -77,6 +78,7 @@ class ListenerService : Service() {
             hotspotWatcher = HotspotWatcher(applicationContext)
             callWatcher = CallBridge.Watcher(applicationContext, scope)
             batteryWatcher = BatteryBridge.Watcher(applicationContext, scope)
+            smsCodes = LoginCodes.SmsWatcher(applicationContext)
             beaconJob = scope.launch {
                 // Follows the switches in the app, rotates the beacon's tag every 30 seconds, and
                 // listens for the laptop asking for a hotspot while it is out of reach.
@@ -84,6 +86,7 @@ class ListenerService : Service() {
                     val token = store.load()?.token
                     callWatcher.sync(store.callsEnabled && store.listenEnabled)
                     batteryWatcher.sync(store.listenEnabled)
+                    smsCodes.sync(store.listenEnabled)
                     hotspotWatcher.sync(
                         enabled = store.hotspotHelp && store.listenEnabled, token = token,
                         reachable = ListenerState.status.value.startsWith("Connected"),
@@ -101,6 +104,7 @@ class ListenerService : Service() {
         if (::hotspotWatcher.isInitialized) hotspotWatcher.stop()
         if (::callWatcher.isInitialized) callWatcher.stop()
         if (::batteryWatcher.isInitialized) batteryWatcher.stop()
+        if (::smsCodes.isInitialized) smsCodes.stop()
         RingController.stop(this)
         handle.close() // unblocks the read so the loop can exit
         scope.cancel()

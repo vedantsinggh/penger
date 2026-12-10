@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable, List, Optional
 
+from . import rich_clipboard
 from .base import DesktopCapabilities, DesktopEnvironment
 from .detect import detect_session_type
 
@@ -164,11 +165,24 @@ class GenericDesktop(DesktopEnvironment):
                 pass
         return False
 
+    def get_clipboard_image(self, max_bytes: int) -> Optional[bytes]:
+        return rich_clipboard.read_png(self._session_type, max_bytes)
+
+    def set_clipboard_image(self, png: bytes) -> bool:
+        return rich_clipboard.set_png(self._session_type, png)
+
+    def set_clipboard_secret(self, text: str):
+        put = rich_clipboard.set_secret(self._session_type)
+        clear = put(text) if put else None
+        return clear or super().set_clipboard_secret(text)
+
     def watch_clipboard(
         self,
         on_change: Callable[[str], None],
         is_enabled: Callable[[], bool],
         max_body: int = 1024 * 1024,
+        on_image: Optional[Callable[[bytes], None]] = None,
+        max_image: int = 10 << 20,
     ) -> Any:
         # Passive clipboard watching is not safely supported without desktop-specific bridge
         return None

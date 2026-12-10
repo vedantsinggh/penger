@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, List, Optional
 
+from . import rich_clipboard
 from .base import DesktopCapabilities, DesktopEnvironment
 from .detect import detect_session_type
 
@@ -227,11 +228,25 @@ class KdeDesktop(DesktopEnvironment):
 
         return False
 
+    def get_clipboard_image(self, max_bytes: int) -> Optional[bytes]:
+        return rich_clipboard.read_png(self._session_type, max_bytes)
+
+    def set_clipboard_image(self, png: bytes) -> bool:
+        return rich_clipboard.set_png(self._session_type, png)
+
+    def set_clipboard_secret(self, text: str):
+        # Klipper's D-Bus API can't add the password-manager hint, so on Wayland own the clipboard directly
+        put = rich_clipboard.set_secret(self._session_type)
+        clear = put(text) if put else None
+        return clear or super().set_clipboard_secret(text)
+
     def watch_clipboard(
         self,
         on_change: Callable[[str], None],
         is_enabled: Callable[[], bool],
         max_body: int = 1024 * 1024,
+        on_image: Optional[Callable[[bytes], None]] = None,
+        max_image: int = 10 << 20,
     ) -> Any:
         try:
             import gi
@@ -250,6 +265,16 @@ class KdeDesktop(DesktopEnvironment):
             def check_clipboard():
                 if not is_enabled():
                     return False
+                if on_image is not None:
+                    # Klipper describes an image as text ("▨ 1920x1080"): look at what is really there
+                    types = rich_clipboard.types(desktop._session_type) or []
+                    if rich_clipboard.SECRET_HINT in types:
+                        return False
+                    if "image/png" in types and not any(t in rich_clipboard.TEXT_TYPES for t in types):
+                        png = desktop.get_clipboard_image(max_image)
+                        if png:
+                            on_image(png)
+                        return False
                 text = desktop.get_clipboard_text()
                 if not text or len(text.encode()) > max_body - 1024:
                     return False

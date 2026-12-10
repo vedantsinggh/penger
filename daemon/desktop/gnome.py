@@ -151,11 +151,30 @@ class GnomeDesktop(DesktopEnvironment):
         except Exception:
             return False
 
+    def get_clipboard_image(self, max_bytes: int) -> Optional[bytes]:
+        try:
+            data = bytes(_session_bus_call(GSCONNECT_CLIPBOARD, GSCONNECT_CLIPBOARD_PATH, GSCONNECT_CLIPBOARD,
+                                           "GetValue", args=("(s)", ("image/png",)), reply="(ay)",
+                                           timeout=3000).unpack()[0])
+        except Exception:
+            return None
+        return data if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) <= max_bytes else None
+
+    def set_clipboard_image(self, png: bytes) -> bool:
+        try:
+            _session_bus_call(GSCONNECT_CLIPBOARD, GSCONNECT_CLIPBOARD_PATH, GSCONNECT_CLIPBOARD,
+                              "SetValue", args=("(ays)", (png, "image/png")), timeout=5000)
+            return True
+        except Exception:
+            return False
+
     def watch_clipboard(
         self,
         on_change: Callable[[str], None],
         is_enabled: Callable[[], bool],
         max_body: int = 1024 * 1024,
+        on_image: Optional[Callable[[bytes], None]] = None,
+        max_image: int = 10 << 20,
     ) -> Any:
         try:
             import gi
@@ -176,6 +195,11 @@ class GnomeDesktop(DesktopEnvironment):
                     return False
                 mimes = call(bus, "GetMimetypes", "(as)")
                 if any(m in SENSITIVE_MIMETYPES for m in mimes):
+                    return False
+                if on_image is not None and "image/png" in mimes and not any(m.startswith("text/") for m in mimes):
+                    png = self.get_clipboard_image(max_image)
+                    if png:
+                        on_image(png)
                     return False
                 text = call(bus, "GetText", "(s)")
             except Exception:

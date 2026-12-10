@@ -86,6 +86,11 @@ class SettingsPage(Page):
         forget_button.connect("clicked", self._confirm_forget)
         forget.add_suffix(forget_button)
         phone.add(forget)
+        self._codes = flag_row("Copy login codes automatically",
+                               "Codes from your phone's texts and notifications go straight to the clipboard, and are "
+                               "cleared a minute later. Off: a notification with Copy code. Needs “Login codes on "
+                               "the laptop” on in the phone app.", "codes-autocopy-on", on_when_present=True)
+        phone.add(self._codes)
 
         # ---- proximity ---------------------------------------------------------------
         proximity = Adw.PreferencesGroup(
@@ -157,7 +162,7 @@ class SettingsPage(Page):
         ]
 
     def shown(self):
-        for row in (self._listen, self._autolock, self._unlock, self._hotspot, *self._feature_rows):
+        for row in (self._listen, self._autolock, self._unlock, self._hotspot, self._codes, *self._feature_rows):
             row.refresh()
         self._refresh_unlock()
         self._tray.handler_block(self._tray_handler)

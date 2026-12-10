@@ -12,6 +12,7 @@ CLI command: penger
   penger sync [on|off]              show or switch automatic clipboard sync
   penger send-file <path>...        send files to the phone (asks first by default)
   penger confirm [on|off]           ask before accepting files from the phone (default on)
+  penger codes [on|off]             copy login codes from the phone without asking (default off)
   penger app [page]                 open the Penger app (texts, notifications, notes, files, ...)
   penger settings                   open the app's settings
   penger hotspot [on|off|test]      call for a phone hotspot when the laptop has no internet (default off)
@@ -886,6 +887,16 @@ class CallNotice:
 
 
 CALLS = CallNotice()
+_CODES = None
+
+
+def login_codes():
+    """The login-code handler (penger_codes), made on first use."""
+    global _CODES
+    if _CODES is None:
+        import penger_codes
+        _CODES = penger_codes.LoginCodes(CONF, PHONE_NOTIFICATIONS._call, get_desktop(), remember_clip)
+    return _CODES
 
 
 def watch_notification_actions():
@@ -905,7 +916,8 @@ def watch_notification_actions():
         def on_signal(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, button_id = params.unpack()
             if not (OFFERS.action_invoked(desktop_id, button_id) or PROMPTS.action_invoked(desktop_id, button_id)
-                    or CALLS.action_invoked(desktop_id, button_id) or RING.action_invoked(desktop_id, button_id)):
+                    or CALLS.action_invoked(desktop_id, button_id) or RING.action_invoked(desktop_id, button_id)
+                    or login_codes().action_invoked(desktop_id, button_id)):
                 PHONE_NOTIFICATIONS.action_invoked(desktop_id, button_id)  # a mirrored phone notification
 
         def on_closed(_bus, _sender, _path, _iface, _signal, params):
@@ -913,6 +925,7 @@ def watch_notification_actions():
             OFFERS.closed(desktop_id, reason)
             PROMPTS.closed(desktop_id, reason)
             RING.closed(desktop_id, reason)
+            login_codes().closed(desktop_id)
 
         def on_token(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, token = params.unpack()  # arrives just before ActionInvoked for the same click
@@ -936,6 +949,8 @@ def check_item(kind, value, allowed=("url", "text")):
     """Return an error string, or None if the item is safe to act on."""
     if kind not in allowed:
         return "unknown type"
+    if kind == "code" and not 0 < len(value) <= 300:
+        return "bad login code"
     if kind == "clip" and not value:
         return "empty clipboard"
     if kind == "ring" and value not in ("start", "stop"):
@@ -1387,7 +1402,7 @@ class Handler(BaseHTTPRequestHandler):
 
         # "pull" (ask the phone for its clipboard) only makes sense laptop -> phone
         allowed = ("url", "text", "pull", "clip", "ring", "notif-action", "files", "call",
-                   "notify", "timer") if self.path == "/v1/push" else ("url", "text", "clip")
+                   "notify", "timer") if self.path == "/v1/push" else ("url", "text", "clip", "code")
         error = check_item(kind, value, allowed)
         if error:
             return self._json(400, {"ok": False, "error": error})
@@ -1422,6 +1437,9 @@ class Handler(BaseHTTPRequestHandler):
         if kind == "url":  # phone -> laptop
             open_in_browser(value)
             notify("Opened from phone", urlparse(value).netloc)
+        elif kind == "code":  # a login code the phone found: never logged
+            if not login_codes().receive(value):
+                return self._json(400, {"ok": False, "error": "not a login code"})
         elif kind == "clip":  # automatic sync from the phone: silent
             if clip_sync_enabled():
                 remember_clip(value)
@@ -1764,6 +1782,20 @@ def confirm_setting(args):
     flag_setting("Asking before accepting files from the phone", CONFIRM_OFF_FLAG, args, "penger_daemon.py confirm")
 
 
+def codes_setting(args):
+    """CLI: copy login codes from the phone straight to the clipboard (off: a notification with Copy code)."""
+    import penger_codes
+    flag = CONF / penger_codes.AUTOCOPY_FLAG
+    CONF.mkdir(parents=True, exist_ok=True)
+    if args and args[0] == "on":
+        flag.touch()
+    elif args and args[0] == "off":
+        flag.unlink(missing_ok=True)
+    elif args:
+        sys.exit("usage: penger_daemon.py codes [on|off]")
+    report(f"Copying login codes automatically is {'on' if flag.exists() else 'off'}.")
+
+
 def hotspot_setting(args):
     """CLI: show or switch "ask the phone for a hotspot when the laptop is offline". `test` broadcasts for a minute."""
     CONF.mkdir(parents=True, exist_ok=True)
@@ -1967,6 +1999,8 @@ def main():
         open_app(sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "forget":
         forget_command()
+    elif cmd == "codes":
+        codes_setting(sys.argv[2:])
     elif cmd == "hotspot":
         hotspot_setting(sys.argv[2:])
     elif cmd == "call":
