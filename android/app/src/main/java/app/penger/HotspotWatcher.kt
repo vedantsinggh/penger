@@ -43,7 +43,7 @@ class HotspotWatcher(private val context: Context) {
         }
     }
 
-    /** Called every few seconds: scan while [wanted], stop otherwise. [reachable] is true while the laptop is connected. */
+    /** Called by the service's settings loop: scan while [wanted], stop otherwise. [reachable] is true while the laptop is connected. */
     fun sync(enabled: Boolean, token: String?, reachable: Boolean) {
         this.token = token
         val wanted = enabled && token != null && !reachable && permitted()
@@ -67,7 +67,9 @@ class HotspotWatcher(private val context: Context) {
         val filter = ScanFilter.Builder()
             .setManufacturerData(Beacon.COMPANY_ID, byteArrayOf(Beacon.VERSION.toByte(), Beacon.ROLE_LAPTOP.toByte()), byteArrayOf(-1, -1))
             .build()
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        // Low power: the radio listens about half a second in every five. The laptop's beacon repeats every
+        // 100-150 ms, so it is still heard within seconds, and this scan can run for hours while you are out.
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build()
         try {
             scanner.startScan(listOf(filter), settings, callback)
             scanning = true
