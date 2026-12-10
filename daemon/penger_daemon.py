@@ -1972,7 +1972,9 @@ def serve():
     httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
     print(f"penger listening on :{PORT}"
           f"{' (announced via mDNS)' if mdns else ''}", flush=True)
-    httpd.serve_forever()
+    # poll_interval only bounds how fast shutdown() is noticed (never called): connections wake select() at
+    # once, so a long interval drops the 2 idle wakeups a second the default 0.5 s costs.
+    httpd.serve_forever(poll_interval=3600)
 
 
 def get_clipboard():
