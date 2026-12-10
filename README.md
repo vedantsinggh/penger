@@ -27,7 +27,7 @@ away.
 | **Files** | Drag files onto the app, right-click **Send to Phone** in Dolphin or Files, or use the phone's Share sheet. Each side asks before saving (you can turn that off). Fast: tens of MB/s on a good Wi-Fi link. |
 | **Clipboard** | Copy on the laptop, paste on the phone: text and images (up to 10 MB). Getting the phone's clipboard takes one tap on the phone, because Android doesn't let apps read it in the background; to put a picture on the laptop's clipboard, use Share → **Copy to laptop**. |
 | **Login codes** | A one-time code that reaches your phone by text or notification pops up on the laptop with a **Copy code** button, or goes straight to the clipboard if you like. It stays out of clipboard history and is cleared after a minute. Off by default: see [Login codes](docs/login-codes.md). |
-| **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
+| **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. The Calls page lists your recent calls with contact names, each with **Call back** and **Text** buttons; the list is fetched when you open the page and never stored on the laptop. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
 | **Recent photos** | The app's Photos page shows the phone's newest photos and screenshots. Click one for the full photo, then copy it, save it or drag it out. A new screenshot offers **Copy screenshot**. Off by default: see [Photos](docs/photos.md). |
 | **Phone camera** | **Take Photo** or **Scan Document** on the laptop (or `penger photo` / `penger scan`) opens the phone's camera with one tap; the picture lands on the laptop's clipboard and in `~/Pictures/Phone`. Scans are straightened when OpenCV is installed. See [Photos](docs/photos.md#take-a-photo-or-scan-a-page-from-the-laptop). |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
@@ -160,6 +160,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger send-file <file>...` | Send files to the phone |
 | `penger ring [stop]` | Ring the phone, or stop it |
 | `penger call <number>` | Dial a number from the phone |
+| `penger calls` | The phone's recent calls, with names from its contacts |
 | `penger answer` / `decline` / `hangup` | Handle the phone's current call |
 | `penger audio [connect]` | Check or connect Bluetooth call audio |
 | `penger sms` | Open the app on Texts |

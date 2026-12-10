@@ -28,6 +28,7 @@ CLI command: penger
   penger place [home|trusted|public|forget]
                                     mark the current Wi-Fi network; public locks sooner and hides content
   penger call <number>              dial a number from the phone
+  penger calls                      the phone's recent calls, with names from its contacts
   penger photos                     list the phone's recent photos (needs "Recent photos" on in the phone app)
   penger screenshots [on|off]       offer "Copy screenshot" when the phone takes one (default on)
   penger photo | scan               take a photo or scan a page with the phone; it lands on the clipboard
@@ -1616,6 +1617,8 @@ import penger_camera  # noqa: E402  (take a photo or scan with the phone)
 CAMERA = penger_camera.Camera(HUB.publish, lambda png: clip_images().from_phone(png), notify)
 FEATURE_REQUESTS["/v1/camera"] = penger_relay.local_only(CAMERA.handle_request)
 FEATURE_REQUESTS["/v1/camera/result"] = CAMERA.handle_result
+import penger_recent_calls  # noqa: E402
+penger_recent_calls.attach(RELAY, FEATURE_REQUESTS)
 
 
 # --- notes: synced with the phone whenever it is connected -------------------------------

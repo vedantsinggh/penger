@@ -21,6 +21,7 @@ object PhoneAsk {
                 when (question.optString("op")) {
                     "photos" -> RecentPhotos.list(context)
                     "photo" -> RecentPhotos.upload(context, pairing, id, question.optLong("photo", -1))
+                    "calls" -> RecentCalls.list(context)
                     else -> fail("Unknown request.")
                 }
             } catch (e: Exception) {

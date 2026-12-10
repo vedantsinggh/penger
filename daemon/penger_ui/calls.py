@@ -1,4 +1,4 @@
-"""Calls: the phone's current call with Answer / Decline / Hang up, dialing a number, and call audio."""
+"""Calls: the phone's current call with Answer / Decline / Hang up, recent calls, dialing a number, and call audio."""
 import json
 import re
 import subprocess
@@ -59,13 +59,20 @@ class CallsPage(Page):
                                     "the laptop” on in the phone app.", "calls-off", on_when_present=False)
         settings.add(self._show_calls)
 
-        for group in (current, dial, audio, settings):
+        from .recent_calls import RecentCallsGroup
+        self._recent = RecentCallsGroup(self.window)
+
+        for group in (current, self._recent.group, dial, audio, settings):
             page.add(group)
         self.widget = page
 
     def shown(self):
         self._show_calls.refresh()
         self._audio([])
+        self._recent.load()
+
+    def hidden(self):
+        self._recent.forget()
 
     # ---- the current call ----------------------------------------------------------
     def on_status(self, status):
