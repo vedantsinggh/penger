@@ -54,6 +54,7 @@ away.
 | **Welcome back** | Come back after a while and one card on the laptop sums up the texts, missed calls and notifications you missed, with **Open Texts** and **Call back**. Optionally one line about what the texts say, from a local Ollama (off by default). See [Coming and going](docs/coming-and-going.md#welcome-back). |
 | **Browser extension** | **Send tab to phone**, **Send all tabs** and right-click **Send link / selection to phone** in Firefox and Chrome-family browsers, plus a list of the links the phone sent here lately. The extension has no network access; a small helper the browser starts on demand talks to Penger. See [Browser extension](docs/browser.md). |
 | **Continue on phone** | Walk away from the laptop and the phone offers the page you had open, or the video you were watching where you left it (a YouTube link with the time). Asked once, when you leave. Off by default: see [Browser extension](docs/browser.md#continue-on-phone-when-you-walk-away). |
+| **Phone files** | Browse a folder you share from the phone as **Phone** in Files or Dolphin, over the existing connection; the phone never listens on the network. Read-only unless you allow changes on both sides. Off by default: see [Phone files](docs/phone-files.md). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -210,6 +211,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger status [--json\|--follow\|--short]` | The phone's status; `--follow` prints a JSON line per change for Waybar or Polybar. See [Status bar](docs/status-bar.md) |
 | `penger hooks [content [on\|off]]` | List your hook scripts; let them see message text (off by default). See [Hooks](docs/hooks.md) |
 | `penger handoff [on\|off]` | Offer what you were reading or watching on the phone when you walk away (off by default). See [Browser extension](docs/browser.md#continue-on-phone-when-you-walk-away) |
+| `penger phone-files [on\|off\|write on\|off\|open\|close]` | Browse the phone's shared folder in the file manager (off by default; changes off too). See [Phone files](docs/phone-files.md) |
 
 ---
 

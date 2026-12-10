@@ -153,6 +153,23 @@ object PengerClient {
             }
         }
 
+    /** POSTs to [path] and streams the laptop's answer into [sink] (a file the laptop's file manager saves here). */
+    fun pullStream(p: Pairing, path: String, sink: OutputStream): Outcome = guarded(p) {
+        val conn = connect(p, "POST", path, STREAM_READ_TIMEOUT_MS)
+        try {
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.outputStream.use { it.write("{}".toByteArray()) }
+            val code = conn.responseCode
+            if (code != 200) return@guarded statusOutcome(p, code)
+            val expected = conn.contentLengthLong
+            val received = conn.inputStream.use { input -> copy(input, sink) {} }
+            if (expected >= 0 && received != expected) Outcome(false, "The file arrived incomplete.") else Outcome(true, "Received")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Step 2: stream one approved file (exactly [size] bytes), presenting its one-time [ticket]. */
     fun upload(p: Pairing, ticket: String, size: Long, source: InputStream, onProgress: (Long) -> Unit): Outcome =
         guarded(p) {

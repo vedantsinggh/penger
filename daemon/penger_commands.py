@@ -98,6 +98,7 @@ COMMANDS = {
                              "welcome-ollama"),
     "handoff": switch("“Continue on phone” when you walk away (the open page, or a video where you left it)",
                       "handoff-on", True, "handoff"),
+    "phone-files": lambda args, report: __import__("penger_phonefiles").cli(CONF, args, report),
     "photos": lambda args, report: __import__("penger_photos").photos_cli(args, report),
     "calls": lambda args, report: __import__("penger_recent_calls").calls_cli(args, report),
     "photo": lambda args, report: __import__("penger_camera").camera_cli("photo")(args, report),

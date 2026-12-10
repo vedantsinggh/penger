@@ -62,6 +62,8 @@ CLI command: penger
                                     lock KeePassXC, SSH keys, GPG or the keyring when the phone leaves (default off)
   penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
   penger handoff [on|off]          offer the open page or video on the phone when you walk away (default off)
+  penger phone-files [on|off|write on|off|open|close]
+                                    browse the phone's shared folder in the file manager (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
 
@@ -1676,6 +1678,22 @@ penger_recent_calls.attach(RELAY, FEATURE_REQUESTS)
 import penger_browser  # noqa: E402  (the browser extension, through its native-messaging host)
 BROWSER = penger_browser.Browser(HUB.publish)
 FEATURE_REQUESTS["/v1/browser"] = penger_relay.local_only(BROWSER.handle)
+_PHONE_FILES = []  # the phone's files as WebDAV (penger_phonefiles), made on first use
+
+
+def phone_files():
+    if not _PHONE_FILES:
+        import penger_phonefiles
+        _PHONE_FILES.append(penger_phonefiles.PhoneFiles(CONF, HUB.publish, HUB.connected,
+                                                         log=lambda msg: print(msg, file=sys.stderr, flush=True)))
+    return _PHONE_FILES[0]
+
+
+FEATURE_REQUESTS.update({"/v1/phone-files": penger_relay.local_only(lambda r: phone_files().handle_local(r)),
+                         "/v1/dav/answer": lambda r: phone_files().handle_answer(r),
+                         "/v1/dav/data": lambda r: phone_files().handle_data(r),
+                         "/v1/dav/pull": lambda r: phone_files().handle_pull(r)})
+DISCONNECT_HOOKS.append(lambda: _PHONE_FILES and _PHONE_FILES[0].phone_disconnected())
 
 
 # --- notes: synced with the phone whenever it is connected -------------------------------

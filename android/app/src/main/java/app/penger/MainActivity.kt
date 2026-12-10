@@ -501,6 +501,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                 RecentPhotosCard()
                 RingLaptopCard()
                 LaptopCommandsCard()
+                PhoneFilesCard()
                 FocusCard(resumeTick)
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

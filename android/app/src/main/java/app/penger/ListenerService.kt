@@ -150,6 +150,7 @@ class ListenerService : Service() {
             )
             Focus.release(applicationContext) // out of the laptop's reach: never stay quiet on its behalf
             MediaRemote.disconnected(applicationContext)
+            PhoneFiles.stop() // the laptop's file manager session ends with the connection
             if (!scope.isActive) return
 
             if (outcome.unreachable) {
@@ -176,6 +177,7 @@ class ListenerService : Service() {
                 "url" -> showLink(id, value)
                 "tabs" -> BrowserTabs.show(applicationContext, id, value)
                 "continue" -> ContinueOnPhone.show(applicationContext, value)
+                "dav" -> PhoneFiles.handle(applicationContext, scope, pairing, value)
                 "text" -> copyText(id, value)
                 "clip" -> if (Store(applicationContext).clipboardSync) ClipboardSync.apply(applicationContext, value)
                 "clip-image" -> ClipImages.receive(applicationContext, scope, Store(applicationContext), value)
