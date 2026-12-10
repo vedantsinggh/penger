@@ -2,6 +2,9 @@
 
 groups() builds them; every row has refresh(), called whenever the Settings page is shown.
 """
+import sys
+from pathlib import Path
+
 from gi.repository import Adw, Gio, Gtk
 
 from .common import CONF, flag_row
@@ -46,4 +49,16 @@ def groups():
     ]
     for row in command_rows:
         commands.add(row)
-    return [hooks, commands], rows + command_rows
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # the daemon's modules
+    import penger_secrets
+    secrets = Adw.PreferencesGroup(
+        title="Lock my secrets when I leave",
+        description="When your phone walks away, these lock even if the screen doesn't. You unlock them "
+                    "again as usual. Needs “Listen for my phone's Bluetooth beacon”.")
+    secret_rows = [flag_row(label, "", penger_secrets.flag_name(name), on_when_present=True)
+                   for name, label, _fn in penger_secrets.ITEMS]
+    secret_rows[1].set_subtitle("ssh-add -D: you'll type key passphrases again.")
+    secret_rows[2].set_subtitle("gpg-agent forgets cached passphrases.")
+    for row in secret_rows:
+        secrets.add(row)
+    return [hooks, commands, secrets], rows + command_rows + secret_rows

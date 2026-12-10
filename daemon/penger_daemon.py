@@ -58,6 +58,8 @@ CLI command: penger
                                     the phone's status; --follow prints a JSON line per change (for Waybar)
   penger commands [on|off]          commands the phone can run on the laptop (default on: Lock, Suspend, Mute
                                     and your own from ~/.config/penger/commands.toml)
+  penger secrets [<item> on|off|lock]
+                                    lock KeePassXC, SSH keys, GPG or the keyring when the phone leaves (default off)
   penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -973,6 +975,10 @@ _CODES = None
 import penger_hooks  # noqa: E402  (stdlib only until an event needs D-Bus)
 EVENTS = penger_hooks.PhoneEvents(CONF, log=lambda msg: print(msg, file=sys.stderr, flush=True))
 EVENTS.listeners.append(penger_statusbar.FEED.changed)
+import penger_secrets  # noqa: E402  (lock the password manager and keys when the phone walks away)
+SECRETS = penger_secrets.SecretsGuard(CONF, idle_seconds=lambda: get_desktop().idle_seconds(),
+                                      log=lambda msg: print(msg, file=sys.stderr, flush=True))
+EVENTS.listeners.append(SECRETS.on_event)
 
 
 def login_codes():
@@ -1787,6 +1793,7 @@ def autolock_loop():
         MOMENTS.tick(PRESENCE.snapshot() if PRESENCE else None)  # changes only: see penger_moments
         try:  # arrive / leave for hooks and penger-phone-near.target, whether or not auto-lock is on
             EVENTS.presence_tick(PRESENCE.snapshot() if PRESENCE else None, HUB.connected())
+            SECRETS.tick()
         except Exception as e:
             print(f"phone events error: {e}", file=sys.stderr, flush=True)
         if autolock_enabled():

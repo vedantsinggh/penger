@@ -70,7 +70,13 @@ def commands(args, report):
     penger_actions.cli(CONF, args, report)
 
 
+def secrets(args, report):
+    import penger_secrets
+    penger_secrets.cli(CONF, args, report)
+
+
 COMMANDS = {
+    "secrets": secrets,
     "commands": commands,
     "status": status,
     "hooks": hooks,
