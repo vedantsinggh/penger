@@ -152,6 +152,9 @@ class SettingsPage(Page):
         from .moments_settings import groups as moment_groups  # was that you, walk and talk, welcome back
         more_groups, more_rows = moment_groups()
         feature_groups, self._feature_rows = feature_groups + more_groups, self._feature_rows + more_rows
+        from .automation_settings import groups as automation_groups  # hooks, phone commands, secrets
+        more_groups, more_rows = automation_groups()
+        feature_groups, self._feature_rows = [*feature_groups, *more_groups], [*self._feature_rows, *more_rows]
         from .focus_settings import FocusSettings
         self._focus = FocusSettings(self)
 

@@ -55,7 +55,13 @@ def switch(label, flag_name, on_when_present, usage):
     return command
 
 
+def hooks(args, report):
+    import penger_hooks
+    penger_hooks.cli(CONF, args, report)
+
+
 COMMANDS = {
+    "hooks": hooks,
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
     "place": place,

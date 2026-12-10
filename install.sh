@@ -47,6 +47,9 @@ say "command:   $BIN/penger"
 sed "s#%h/probes/penger#$REPO#" "$REPO/daemon/penger.service" > "$UNITS/penger.service"
 say "service:   $UNITS/penger.service"
 
+cp "$REPO/daemon/penger-phone-near.target" "$UNITS/penger-phone-near.target"
+say "target:    $UNITS/penger-phone-near.target  (started while the phone is near: docs/hooks.md)"
+
 sed "s#@HOME@#$HOME#" "$REPO/integrations/penger.desktop.in" > "$DATA/applications/penger.desktop"
 say "launcher:  $DATA/applications/penger.desktop  (opens the Penger app)"
 

@@ -54,6 +54,7 @@ CLI command: penger
   penger live [on|off|allow|deny|clear]
                                     the phone's live activities (deliveries, rides, timers) here (default on)
   penger remote [on|off]            media remote both ways: control the phone's and the laptop's music (default on)
+  penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
 
@@ -962,6 +963,9 @@ class CallNotice:
 CALLS = CallNotice()
 _CODES = None
 
+import penger_hooks  # noqa: E402  (stdlib only until an event needs D-Bus)
+EVENTS = penger_hooks.PhoneEvents(CONF, log=lambda msg: print(msg, file=sys.stderr, flush=True))
+
 
 def login_codes():
     """The login-code handler (penger_codes), made on first use."""
@@ -1251,6 +1255,7 @@ class Handler(BaseHTTPRequestHandler):
         if state != "error":
             MEDIA.on_call_async(state)  # pause music for the call, even when the call itself isn't shown
             MOMENTS.emit("call", state=state, number=number, name=name)  # walk and talk, welcome back
+            EVENTS.call_state(state, number, name)  # hooks, D-Bus signals (penger_hooks)
         if CALLS_OFF_FLAG.exists():
             return self._json(200, {"ok": True, "shown": False})
         try:
@@ -1448,6 +1453,9 @@ class Handler(BaseHTTPRequestHandler):
                     package=str(msg.get("package", ""))[:200], subtext=str(msg.get("subtext", ""))[:200])
                 MOMENTS.emit("notification", key=key, app=str(msg.get("app", "Phone"))[:80],
                              package=str(msg.get("package", ""))[:200], title=str(msg.get("title", ""))[:200], text=str(msg.get("text", ""))[:500])  # welcome back
+                EVENTS.notification(key, str(msg.get("app", "Phone"))[:80], str(msg.get("package", ""))[:200],
+                                    str(msg.get("title", ""))[:MAX_FIELD], str(msg.get("text", ""))[:MAX_FIELD],
+                                    sms=penger_hooks.is_sms(msg))
         except (ValueError, KeyError, TypeError):
             return self._json(400, {"ok": False, "error": "bad request"})
         except Exception as e:  # desktop notification service unavailable
@@ -1734,6 +1742,10 @@ def autolock_loop():
         log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True))
     while True:
         MOMENTS.tick(PRESENCE.snapshot() if PRESENCE else None)  # changes only: see penger_moments
+        try:  # arrive / leave for hooks and penger-phone-near.target, whether or not auto-lock is on
+            EVENTS.presence_tick(PRESENCE.snapshot() if PRESENCE else None, HUB.connected())
+        except Exception as e:
+            print(f"phone events error: {e}", file=sys.stderr, flush=True)
         if autolock_enabled():
             try:
                 if guard.tick() == "locked":

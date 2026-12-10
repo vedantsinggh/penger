@@ -79,6 +79,7 @@ class NotificationMirrorService : NotificationListenerService() {
         scope.launch {
             val body = JSONObject().put("key", sbn.key).put("app", appLabel(sbn)).put("title", title).put("text", text)
             body.put("package", sbn.packageName)
+                .put("sms", sbn.packageName == android.provider.Telephony.Sms.getDefaultSmsPackage(applicationContext))
                 .put("subtext", extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty())
                 .put("actions", actionsOf(sbn))
             appIcon(sbn)?.let { body.put("appIcon", it) }
