@@ -9,6 +9,13 @@ import android.os.Build
 import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -153,10 +160,29 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
         setReceiving(true)
     }
 
+    var screen by rememberSaveable { mutableStateOf("home") }
+    var query by rememberSaveable { mutableStateOf("") }
+    val inSettings = pairing != null && screen == "settings"
+    BackHandler(enabled = inSettings) { screen = "home"; query = "" }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { LargeTopAppBar(title = { Text("Penger") }, scrollBehavior = scroll) },
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(if (inSettings) "Settings" else "Penger") },
+                navigationIcon = {
+                    if (inSettings) IconButton(onClick = { screen = "home"; query = "" }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (pairing != null && !inSettings) IconButton(onClick = { screen = "settings" }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                },
+                scrollBehavior = scroll,
+            )
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -207,337 +233,392 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                     },
                 )
             } else {
-                HomeScreen(paired, resumeTick) {}
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Paired", style = MaterialTheme.typography.labelLarge)
-                        Text(paired.name, style = MaterialTheme.typography.headlineSmall)
-                        Text("${paired.host}:${paired.port}", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                CompanionCard(resumeTick)
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Notes & to-do lists", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Kept on this phone and on your laptop, editable on either, synced whenever the laptop is connected.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Button(onClick = { context.startActivity(Intent(context, NotesActivity::class.java)) }) {
-                            Text("Open notes")
+                val entries = mutableListOf<SettingsEntry>()
+                fun add(section: String, keys: String, content: @Composable () -> Unit) { entries += SettingsEntry(section, keys, content) }
+                add("Connection", "paired laptop name address") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Paired", style = MaterialTheme.typography.labelLarge)
+                            Text(paired.name, style = MaterialTheme.typography.headlineSmall)
+                            Text("${paired.host}:${paired.port}", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("How to use", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "In any app, tap Share and choose “Send to laptop”. A link opens on your laptop; " +
-                                "a photo, video or file goes to the laptop's Downloads/phone folder, and files you send from the laptop arrive in Downloads/laptop here. To send from the laptop, " +
-                                "use  penger send-file  or right-click a file and choose Send to Phone.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
+                add("Connection", "companion bluetooth keep alive battery unrestricted") {
+                    CompanionCard(resumeTick)
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Receive from laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    if (receiving) listenerStatus else "Off",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Switch(checked = receiving, onCheckedChange = { on ->
-                                if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                else setReceiving(on)
-                            })
-                        }
-                        if (receiving && !CompanionLink.exempt(context)) {
+                add("Automation & extras", "notes to-do lists") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Notes & to-do lists", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "To keep this connected, set Battery to “Unrestricted” for Penger.",
+                                "Kept on this phone and on your laptop, editable on either, synced whenever the laptop is connected.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Button(onClick = { context.startActivity(Intent(context, NotesActivity::class.java)) }) {
+                                Text("Open notes")
+                            }
+                        }
+                    }
+                }
+                add("Files & clipboard", "how to use share send file link") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("How to use", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "In any app, tap Share and choose “Send to laptop”. A link opens on your laptop; " +
+                                    "a photo, video or file goes to the laptop's Downloads/phone folder, and files you send from the laptop arrive in Downloads/laptop here. To send from the laptop, " +
+                                    "use  penger send-file  or right-click a file and choose Send to Phone.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+                add("Connection", "receive from laptop connection service") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Receive from laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (receiving) listenerStatus else "Off",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                Switch(checked = receiving, onCheckedChange = { on ->
+                                    if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    else setReceiving(on)
+                                })
+                            }
+                            if (receiving && !CompanionLink.exempt(context)) {
+                                Text(
+                                    "To keep this connected, set Battery to “Unrestricted” for Penger.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                OutlinedButton(onClick = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                                    )
+                                }) { Text("Open app settings") }
+                            }
+                        }
+                    }
+                }
+                add("Files & clipboard", "sync clipboard copy") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Sync clipboard from laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (clipboardSync) "Text you copy on the laptop lands here" else "Off",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                Switch(checked = clipboardSync, onCheckedChange = {
+                                    clipboardSync = it
+                                    store.clipboardSync = it
+                                })
+                            }
+                            Text(
+                                "To send what you copied here to the laptop, tap “Send clipboard” in the Penger " +
+                                    "notification. Android doesn't let apps watch the clipboard in the background.",
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            OutlinedButton(onClick = {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                                )
-                            }) { Text("Open app settings") }
                         }
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Sync clipboard from laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    if (clipboardSync) "Text you copy on the laptop lands here" else "Off",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Switch(checked = clipboardSync, onCheckedChange = {
-                                clipboardSync = it
-                                store.clipboardSync = it
-                            })
-                        }
-                        Text(
-                            "To send what you copied here to the laptop, tap “Send clipboard” in the Penger " +
-                                "notification. Android doesn't let apps watch the clipboard in the background.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                add("Notifications & texts", "login codes sms one-time") {
+                    LoginCodesCard()
                 }
-                LoginCodesCard()
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Tell the laptop when I'm close", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    if (proximity) "Broadcasting a private Bluetooth beacon" else "Off",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Switch(checked = proximity, onCheckedChange = { on ->
-                                if (on) nearbyPermission.launch(
-                                    arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_SCAN)
-                                ) else {
-                                    proximity = false
-                                    store.proximityEnabled = false
+                add("Proximity & security", "close beacon bluetooth lock walk away") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Tell the laptop when I'm close", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (proximity) "Broadcasting a private Bluetooth beacon" else "Off",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
                                 }
-                            })
+                                Switch(checked = proximity, onCheckedChange = { on ->
+                                    if (on) nearbyPermission.launch(
+                                        arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_SCAN)
+                                    ) else {
+                                        proximity = false
+                                        store.proximityEnabled = false
+                                    }
+                                })
+                            }
+                            Text(
+                                "Used for locking the laptop when you walk away. The beacon is recognisable only by " +
+                                    "your laptop, changes every 30 seconds, and carries no name or location. " +
+                                    "It's also switched on separately on the laptop: run  penger proximity on .",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
-                        Text(
-                            "Used for locking the laptop when you walk away. The beacon is recognisable only by " +
-                                "your laptop, changes every 30 seconds, and carries no name or location. " +
-                                "It's also switched on separately on the laptop: run  penger proximity on .",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Texts on the laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(if (texts) "On: the laptop can read and send texts" else "Off", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Switch(checked = texts, onCheckedChange = { on ->
-                                if (on) smsPermission.launch(
-                                    arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS)
-                                ) else {
-                                    texts = false
-                                    store.smsEnabled = false
+                add("Notifications & texts", "texts sms messages") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Texts on the laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (texts) "On: the laptop can read and send texts" else "Off", style = MaterialTheme.typography.bodyMedium)
                                 }
-                            })
+                                Switch(checked = texts, onCheckedChange = { on ->
+                                    if (on) smsPermission.launch(
+                                        arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS)
+                                    ) else {
+                                        texts = false
+                                        store.smsEnabled = false
+                                    }
+                                })
+                            }
+                            Text(
+                                "Open them on the laptop with  penger sms . Only plain SMS works: chats using RCS " +
+                                    "(“Chat features”) are not readable by any app. Codes sent by banks and sites " +
+                                    "will be visible on the laptop too, so turn this off on a shared computer.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
-                        Text(
-                            "Open them on the laptop with  penger sms . Only plain SMS works: chats using RCS " +
-                                "(“Chat features”) are not readable by any app. Codes sent by banks and sites " +
-                                "will be visible on the laptop too, so turn this off on a shared computer.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Calls on the laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(if (calls) "On: the laptop shows calls and can answer them" else "Off", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Switch(checked = calls, onCheckedChange = { on ->
-                                if (on) callPermission.launch(CallBridge.PERMISSIONS) else {
-                                    calls = false
-                                    store.callsEnabled = false
+                add("Calls & media", "calls answer decline dial phone") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Calls on the laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (calls) "On: the laptop shows calls and can answer them" else "Off", style = MaterialTheme.typography.bodyMedium)
                                 }
-                            })
+                                Switch(checked = calls, onCheckedChange = { on ->
+                                    if (on) callPermission.launch(CallBridge.PERMISSIONS) else {
+                                        calls = false
+                                        store.callsEnabled = false
+                                    }
+                                })
+                            }
+                            Text(
+                                "The laptop shows who is calling, with Answer and Decline, and  penger call <number>  " +
+                                    "dials from the phone. This is only the call controls: to hear the call on the " +
+                                    "laptop, connect the phone to it over Bluetooth as a headset. Android doesn't let " +
+                                    "apps carry call audio themselves.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
-                        Text(
-                            "The laptop shows who is calling, with Answer and Decline, and  penger call <number>  " +
-                                "dials from the phone. This is only the call controls: to hear the call on the " +
-                                "laptop, connect the phone to it over Bluetooth as a headset. Android doesn't let " +
-                                "apps carry call audio themselves.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Hotspot for the laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(if (hotspotHelp) "On: I'll offer the hotspot switch when it's needed" else "Off", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Switch(checked = hotspotHelp, onCheckedChange = { on ->
-                                if (on) hotspotPermission.launch(Manifest.permission.BLUETOOTH_SCAN) else {
-                                    hotspotHelp = false
-                                    store.hotspotHelp = false
+                add("Connection", "hotspot internet tethering") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Hotspot for the laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (hotspotHelp) "On: I'll offer the hotspot switch when it's needed" else "Off", style = MaterialTheme.typography.bodyMedium)
                                 }
-                            })
+                                Switch(checked = hotspotHelp, onCheckedChange = { on ->
+                                    if (on) hotspotPermission.launch(Manifest.permission.BLUETOOTH_SCAN) else {
+                                        hotspotHelp = false
+                                        store.hotspotHelp = false
+                                    }
+                                })
+                            }
+                            Text(
+                                "When the laptop is close and has no internet, a notification opens the hotspot " +
+                                    "switch in one tap (Android doesn't let apps turn it on themselves). Also switch " +
+                                    "it on at the laptop in  penger settings .",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
-                        Text(
-                            "When the laptop is close and has no internet, a notification opens the hotspot " +
-                                "switch in one tap (Android doesn't let apps turn it on themselves). Also switch " +
-                                "it on at the laptop in  penger settings .",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
-                ShareInternetCard(store)
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Let my phone unlock the laptop", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    when {
-                                        unlockBusy -> "Waiting for you to approve on the laptop…"
-                                        unlock -> "On: unlocks when this phone is near and unlocked"
-                                        else -> "Off"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Switch(checked = unlock, enabled = !unlockBusy, onCheckedChange = { on ->
-                                if (!on) {
-                                    unlock = false
-                                    store.unlockEnabled = false
-                                    UnlockKey.delete()
-                                    unlockNote = "Turned off. Run  penger unlock forget  on the laptop to remove this phone there too."
-                                } else if (!proximity) {
-                                    unlockNote = "Turn on “Tell the laptop when I'm close” first."
-                                } else {
-                                    unlockBusy = true
-                                    unlockNote = "A question is on the laptop screen. Accept it there."
-                                    scope.launch {
-                                        val (outcome, accepted) = withContext(Dispatchers.IO) {
-                                            PengerClient.registerUnlockKey(paired, UnlockKey.publicKey())
-                                        }
-                                        unlockBusy = false
-                                        unlock = accepted
-                                        store.unlockEnabled = accepted
-                                        if (!accepted) withContext(Dispatchers.IO) { UnlockKey.delete() }
-                                        unlockNote = when {
-                                            accepted -> "Done. Lock the laptop, wake it and keep this phone close and unlocked."
-                                            outcome.ok -> "The laptop didn't approve it, so nothing was turned on."
-                                            else -> outcome.message
+                add("Connection", "share internet wifi") {
+                    ShareInternetCard(store)
+                }
+                add("Proximity & security", "unlock laptop key secure") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Let my phone unlock the laptop", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        when {
+                                            unlockBusy -> "Waiting for you to approve on the laptop…"
+                                            unlock -> "On: unlocks when this phone is near and unlocked"
+                                            else -> "Off"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                Switch(checked = unlock, enabled = !unlockBusy, onCheckedChange = { on ->
+                                    if (!on) {
+                                        unlock = false
+                                        store.unlockEnabled = false
+                                        UnlockKey.delete()
+                                        unlockNote = "Turned off. Run  penger unlock forget  on the laptop to remove this phone there too."
+                                    } else if (!proximity) {
+                                        unlockNote = "Turn on “Tell the laptop when I'm close” first."
+                                    } else {
+                                        unlockBusy = true
+                                        unlockNote = "A question is on the laptop screen. Accept it there."
+                                        scope.launch {
+                                            val (outcome, accepted) = withContext(Dispatchers.IO) {
+                                                PengerClient.registerUnlockKey(paired, UnlockKey.publicKey())
+                                            }
+                                            unlockBusy = false
+                                            unlock = accepted
+                                            store.unlockEnabled = accepted
+                                            if (!accepted) withContext(Dispatchers.IO) { UnlockKey.delete() }
+                                            unlockNote = when {
+                                                accepted -> "Done. Lock the laptop, wake it and keep this phone close and unlocked."
+                                                outcome.ok -> "The laptop didn't approve it, so nothing was turned on."
+                                                else -> outcome.message
+                                            }
                                         }
                                     }
-                                }
-                            })
-                        }
-                        Text(
-                            "The laptop unlocks only when this phone is close, the phone itself is unlocked, and " +
-                                "it proves itself with a key kept in its secure hardware, which Android won't use " +
-                                "while the phone is locked. You must also be at the laptop.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        unlockNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    }
-                }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Ask before receiving files", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    if (confirmFiles) "A notification asks you to accept or decline"
-                                    else "Files from the laptop are accepted automatically",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+                                })
                             }
-                            Switch(checked = confirmFiles, onCheckedChange = {
-                                confirmFiles = it
-                                store.confirmIncomingFiles = it
-                            })
-                        }
-                        Text(
-                            "This is only for files sent to the phone. Whether the laptop asks before " +
-                                "accepting files from the phone is a separate setting: run  penger settings  on the laptop.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Mirror notifications", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    when {
-                                        !mirror -> "Off"
-                                        !notificationAccess -> "Needs notification access"
-                                        else -> "Phone notifications appear on the laptop"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Switch(checked = mirror, onCheckedChange = {
-                                mirror = it
-                                store.mirrorNotifications = it
-                            })
-                        }
-                        if (mirror && !notificationAccess) {
                             Text(
-                                "Android needs you to allow Penger to read notifications. Ongoing and " +
-                                    "silent ones, and anything marked private, are never sent.",
+                                "The laptop unlocks only when this phone is close, the phone itself is unlocked, and " +
+                                    "it proves itself with a key kept in its secure hardware, which Android won't use " +
+                                    "while the phone is locked. You must also be at the laptop.",
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            OutlinedButton(onClick = {
-                                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                            }) { Text("Allow notification access") }
+                            unlockNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }
-                BatteryCard()
-                MediaRemoteCard()
-                LiveItemsCard()
-                RecentPhotosCard()
-                RingLaptopCard()
-                LaptopCommandsCard()
-                PhoneFilesCard()
-                FocusCard(resumeTick)
-                AroundCard(resumeTick)
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Find my phone", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "On the laptop run  penger ring  and this phone sounds an alarm at full volume, " +
-                                "even on silent, until you tap Stop (it stops by itself after a minute).",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                add("Files & clipboard", "ask before receiving files accept") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Ask before receiving files", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (confirmFiles) "A notification asks you to accept or decline"
+                                        else "Files from the laptop are accepted automatically",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                Switch(checked = confirmFiles, onCheckedChange = {
+                                    confirmFiles = it
+                                    store.confirmIncomingFiles = it
+                                })
+                            }
+                            Text(
+                                "This is only for files sent to the phone. Whether the laptop asks before " +
+                                    "accepting files from the phone is a separate setting: run  penger settings  on the laptop.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        enabled = !busy,
-                        onClick = {
-                            busy = true
-                            scope.launch {
-                                val (outcome, current) = Sender.run(context, store, paired) { target ->
-                                    withContext(Dispatchers.IO) { PengerClient.ping(target) }
+                add("Notifications & texts", "mirror notifications") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Mirror notifications", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        when {
+                                            !mirror -> "Off"
+                                            !notificationAccess -> "Needs notification access"
+                                            else -> "Phone notifications appear on the laptop"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
                                 }
-                                pairing = current
-                                message = if (outcome.ok) "Connected to ${current.name} at ${current.host}." else outcome.message
-                                busy = false
+                                Switch(checked = mirror, onCheckedChange = {
+                                    mirror = it
+                                    store.mirrorNotifications = it
+                                })
                             }
-                        },
-                    ) { Text("Test connection") }
-                    OutlinedButton(onClick = {
-                        ListenerService.stop(context)
-                        receiving = false
-                        store.clear()
-                        pairing = null
-                        message = null
-                    }) { Text("Unpair") }
+                            if (mirror && !notificationAccess) {
+                                Text(
+                                    "Android needs you to allow Penger to read notifications. Ongoing and " +
+                                        "silent ones, and anything marked private, are never sent.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                OutlinedButton(onClick = {
+                                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                }) { Text("Allow notification access") }
+                            }
+                        }
+                    }
                 }
+                add("Connection", "battery levels") {
+                    BatteryCard()
+                }
+                add("Calls & media", "media remote music play pause") {
+                    MediaRemoteCard()
+                }
+                add("Notifications & texts", "live activities progress timers navigation") {
+                    LiveItemsCard()
+                }
+                add("Files & clipboard", "recent photos pictures") {
+                    RecentPhotosCard()
+                }
+                add("Automation & extras", "ring find laptop") {
+                    RingLaptopCard()
+                }
+                add("Automation & extras", "laptop commands lock suspend mute") {
+                    LaptopCommandsCard()
+                }
+                add("Files & clipboard", "browse this phone files folder share") {
+                    PhoneFilesCard()
+                }
+                add("Automation & extras", "focus do not disturb") {
+                    FocusCard(resumeTick)
+                }
+                add("Automation & extras", "around nearby places travel") {
+                    AroundCard(resumeTick)
+                }
+                add("Automation & extras", "find my phone ring alarm") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Find my phone", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "On the laptop run  penger ring  and this phone sounds an alarm at full volume, " +
+                                    "even on silent, until you tap Stop (it stops by itself after a minute).",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+                add("Connection", "test connection unpair disconnect") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(
+                            enabled = !busy,
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val (outcome, current) = Sender.run(context, store, paired) { target ->
+                                        withContext(Dispatchers.IO) { PengerClient.ping(target) }
+                                    }
+                                    pairing = current
+                                    message = if (outcome.ok) "Connected to ${current.name} at ${current.host}." else outcome.message
+                                    busy = false
+                                }
+                            },
+                        ) { Text("Test connection") }
+                        OutlinedButton(onClick = {
+                            ListenerService.stop(context)
+                            receiving = false
+                            store.clear()
+                            pairing = null
+                            message = null
+                        }) { Text("Unpair") }
+                    }
+                }
+                if (screen == "home") HomeScreen(paired, resumeTick) { q -> query = q; screen = "settings" }
+                else SettingsScreen(entries, query) { query = it }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
