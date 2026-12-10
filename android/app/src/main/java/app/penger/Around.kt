@@ -49,7 +49,10 @@ object Around {
     fun connected(context: Context, scope: CoroutineScope, pairing: Pairing) {
         wasConnected = true
         connectedAt = System.currentTimeMillis()
-        scope.launch { runCatching { LeftBehind.ask(context, pairing) } }
+        scope.launch {
+            runCatching { LeftBehind.ask(context, pairing) }
+            runCatching { TravelZone.send(pairing) }
+        }
     }
 
     /** The connection ended (or an attempt failed: then [wasConnected] is false and nothing happens). */

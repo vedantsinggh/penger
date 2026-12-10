@@ -68,7 +68,16 @@ class Around:
     def posts(self):
         """Entries for penger_daemon.FEATURE_POSTS."""
         import penger_leftbehind as lb
-        return {"/v1/left-behind": lb.phone_post(self.conf, self.place_kind)}
+        return {"/v1/left-behind": lb.phone_post(self.conf, self.place_kind),
+                "/v1/timezone": lambda msg: self._feature("timezone").phone_post(msg)}
+
+    def _feature(self, name):
+        """Features made on first use, from a phone post."""
+        if name not in self.features:
+            if name == "timezone":
+                import penger_timezone
+                self.features[name] = penger_timezone.TravelZone(self.conf, self.moments, self.notify_call, log=_log)
+        return self.features[name]
 
     def status(self):
         """Entries for penger_daemon.STATUS_HOOKS."""

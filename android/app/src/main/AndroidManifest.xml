@@ -161,6 +161,15 @@
             android:name=".LeftBehindReceiver"
             android:exported="false" />
 
+        <!-- Travel time zone: tells the laptop when the phone's time zone changes -->
+        <receiver
+            android:name=".TimeZoneReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Opened from a notification button: reads the clipboard while focused, then closes -->
         <activity
             android:name=".ClipboardSendActivity"

@@ -59,3 +59,18 @@ first and synced like any note.
 
 On by default. Laptop: `penger desk-todos on|off` or **Settings → Around you**; phone: **@out
 to-dos when I leave** on the **Around you** card.
+
+## Travel time zone
+
+You land in Berlin. The phone switches to Central European Time by itself, and the next time it
+connects, the laptop asks: "Switch the laptop from Europe/London to Europe/Berlin?" with **Switch**
+and **Always switch**.
+
+- The phone sends only its time zone's name, when it connects and when Android changes the zone. No
+  location permission is involved.
+- The laptop accepts only zone names installed in `/usr/share/zoneinfo`, and switches through
+  `org.freedesktop.timedate1`, which polkit allows for the person at the computer on most
+  distributions (some show a password prompt).
+- It asks once per new zone; **Always switch** stops the asking.
+
+Off by default: `penger timezone on`, `penger timezone always`, or **Settings → Around you**.

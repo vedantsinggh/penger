@@ -107,5 +107,6 @@ COMMANDS = {
     "left-behind": switch("Warning on the phone when you leave the laptop behind (away from Home)",
                           "left-behind-on", True, "left-behind"),
     "desk-todos": switch("Showing @desk to-dos when you sit down at the laptop", "desk-todos-off", False, "desk-todos"),
+    "timezone": lambda args, report: __import__("penger_timezone").cli(CONF, args, report),
     "lastseen": lambda args, report: __import__("penger_lastseen").cli(CONF, args, report),
 }

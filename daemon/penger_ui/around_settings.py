@@ -45,6 +45,9 @@ def groups():
                  "Open items tagged @desk in your notes and lists pop up when you arrive with the phone, each with "
                  "a Done button. Items tagged @out show on the phone when you leave.", "desk-todos-off",
                  on_when_present=False),
+        flag_row("Follow the phone's time zone",
+                 "When you travel and the phone changes time zone, the laptop asks once and switches too. "
+                 "Also: penger timezone always, to switch without asking.", "timezone-on", on_when_present=True),
     ]
     for row in rows:
         group.add(row)
