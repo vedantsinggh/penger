@@ -138,6 +138,21 @@ object PengerClient {
         return Offer(outcome, accepted, tickets)
     }
 
+    /** Streams [size] bytes from [source] to [path] (a photo the laptop asked for) without holding it in memory. */
+    fun postStream(p: Pairing, path: String, size: Long, source: InputStream, contentType: String): Outcome =
+        guarded(p) {
+            val conn = connect(p, "POST", path, STREAM_READ_TIMEOUT_MS)
+            conn.doOutput = true
+            conn.setFixedLengthStreamingMode(size)
+            conn.setRequestProperty("Content-Type", contentType)
+            try {
+                conn.outputStream.use { out -> copy(source, out) {} }
+                statusOutcome(p, conn.responseCode)
+            } finally {
+                conn.disconnect()
+            }
+        }
+
     /** Step 2: stream one approved file (exactly [size] bytes), presenting its one-time [ticket]. */
     fun upload(p: Pairing, ticket: String, size: Long, source: InputStream, onProgress: (Long) -> Unit): Outcome =
         guarded(p) {

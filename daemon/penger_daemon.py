@@ -28,6 +28,8 @@ CLI command: penger
   penger place [home|trusted|public|forget]
                                     mark the current Wi-Fi network; public locks sooner and hides content
   penger call <number>              dial a number from the phone
+  penger photos                     list the phone's recent photos (needs "Recent photos" on in the phone app)
+  penger screenshots [on|off]       offer "Copy screenshot" when the phone takes one (default on)
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
   penger audio [connect]            hear calls on the laptop: connect phone's hands-free audio
@@ -183,6 +185,9 @@ PLACES = None                                # penger_places.Places: Home / Trus
 LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
 DISCONNECT_HOOKS = []                        # called when the last phone connection closes
 MOMENT_FEATURES = {}                         # features that follow MOMENTS (see penger_moments), once started
+FEATURE_REQUESTS = {}                        # path -> handler(request) for feature modules that read the body themselves
+NOTIFICATION_HOOKS = []                      # objects with action_invoked(id, button) -> bool and closed(id, reason)
+STATUS_HOOKS = {}                            # extra /v1/status fields: name -> function()
 
 
 def autolock_enabled():
@@ -984,7 +989,8 @@ def watch_notification_actions():
             if not (OFFERS.action_invoked(desktop_id, button_id) or PROMPTS.action_invoked(desktop_id, button_id)
                     or CALLS.action_invoked(desktop_id, button_id) or RING.action_invoked(desktop_id, button_id)
                     or login_codes().action_invoked(desktop_id, button_id)
-                    or MOMENTS.action_invoked(desktop_id, button_id)):
+                    or MOMENTS.action_invoked(desktop_id, button_id)
+                    or any(hook.action_invoked(desktop_id, button_id) for hook in NOTIFICATION_HOOKS)):
                 PHONE_NOTIFICATIONS.action_invoked(desktop_id, button_id)  # a mirrored phone notification
 
         def on_closed(_bus, _sender, _path, _iface, _signal, params):
@@ -994,6 +1000,8 @@ def watch_notification_actions():
             RING.closed(desktop_id, reason)
             login_codes().closed(desktop_id)
             LIVE.closed(desktop_id, reason)
+            for hook in NOTIFICATION_HOOKS:
+                hook.closed(desktop_id, reason)
 
         def on_token(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, token = params.unpack()  # arrives just before ActionInvoked for the same click
@@ -1460,6 +1468,11 @@ class Handler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True, **(reply or {})})
 
     def do_POST(self):
+        route = self.path.split("?", 1)[0]
+        if route in FEATURE_REQUESTS:  # the feature module reads the body and answers itself
+            if not self._authed():
+                return self._json(401, {"ok": False, "error": "unauthorized"})
+            return FEATURE_REQUESTS[route](self)
         if self.path in FEATURE_POSTS:
             if not self._authed():
                 return self._json(401, {"ok": False, "error": "unauthorized"})
@@ -1589,6 +1602,16 @@ FEATURE_POSTS = {
     "/v1/was-that-you": lambda msg: MOMENT_FEATURES["was_that_you"].answer(msg),
 }
 
+import penger_relay  # noqa: E402  (asking the phone for its photos and call log)
+RELAY = penger_relay.Relay(HUB.publish, CACHE.parent / "from-phone")
+FEATURE_REQUESTS.update({"/v1/ask/response": RELAY.handle_answer, "/v1/ask/upload": RELAY.handle_upload})
+import penger_photos  # noqa: E402
+PHOTOS = penger_photos.Photos(CONF, RELAY, PHONE_NOTIFICATIONS._call, lambda png: clip_images().from_phone(png), notify)
+FEATURE_REQUESTS["/v1/photos"] = penger_relay.local_only(PHOTOS.handle)
+FEATURE_POSTS["/v1/photos/new"] = PHOTOS.phone_new
+NOTIFICATION_HOOKS.append(PHOTOS)
+STATUS_HOOKS["photos_version"] = lambda: PHOTOS.version
+
 
 # --- notes: synced with the phone whenever it is connected -------------------------------
 NOTES_STATE = {"synced_at": None, "signature": None}
@@ -1631,7 +1654,8 @@ def status_snapshot():
             "call": CALLS.snapshot(), "transfers": TRANSFERS.snapshot(),
             "notifications_version": PHONE_NOTIFICATIONS.version, "notes_synced": NOTES_STATE["synced_at"],
             "battery": BATTERY.snapshot(HUB.connected()),
-            "network": NETWORK.snapshot() if NETWORK else {}, "live": LIVE.snapshot()}
+            "network": NETWORK.snapshot() if NETWORK else {}, "live": LIVE.snapshot(),
+            **{name: field() for name, field in STATUS_HOOKS.items()}}
 
 
 def restart_service():

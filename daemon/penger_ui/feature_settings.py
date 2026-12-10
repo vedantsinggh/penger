@@ -1,4 +1,4 @@
-"""Settings groups for the battery and call media features, kept apart from settings.py so each stays small.
+"""Settings groups for the battery, call media and photo features, kept apart from settings.py so each stays small.
 
 groups() builds them; every row has refresh(), called whenever the Settings page is shown.
 """
@@ -37,4 +37,10 @@ def groups():
     from .live_settings import group
     live, live_rows = group()
     rows += live_rows
-    return [battery, calls, music, live], rows
+    photos = Adw.PreferencesGroup(title="Photos", description="Needs “Recent photos” on in the phone app.")
+    screenshot = flag_row("Offer to copy new screenshots",
+                          "When you take a screenshot on the phone, a notification here copies it with one click.",
+                          "screenshot-copy-off", on_when_present=False)
+    photos.add(screenshot)
+    rows.append(screenshot)
+    return [battery, calls, music, live, photos], rows

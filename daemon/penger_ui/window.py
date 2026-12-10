@@ -19,6 +19,7 @@ PAGES = {
     "files": ("files", "FilesPage", "Files", "folder-symbolic"),
     "clipboard": ("clipboard", "ClipboardPage", "Clipboard", "edit-paste-symbolic"),
     "calls": ("calls", "CallsPage", "Calls", "call-start-symbolic"),
+    "photos": ("photos", "PhotosPage", "Photos", "image-x-generic-symbolic"),
     "settings": ("settings", "SettingsPage", "Settings", "emblem-system-symbolic"),
 }
 

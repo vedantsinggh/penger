@@ -91,6 +91,7 @@ class ListenerService : Service() {
                     callWatcher.sync(store.callsEnabled && store.listenEnabled)
                     batteryWatcher.sync(store.listenEnabled)
                     smsCodes.sync(store.listenEnabled)
+                    RecentPhotos.sync(applicationContext, scope, store.listenEnabled)
                     hotspotWatcher.sync(
                         enabled = store.hotspotHelp && store.listenEnabled, token = token,
                         reachable = ListenerState.status.value.startsWith("Connected"),
@@ -113,6 +114,7 @@ class ListenerService : Service() {
         if (::callWatcher.isInitialized) callWatcher.stop()
         if (::batteryWatcher.isInitialized) batteryWatcher.stop()
         if (::smsCodes.isInitialized) smsCodes.stop()
+        RecentPhotos.sync(applicationContext, scope, false)
         RingController.stop(this)
         handle.close() // unblocks the read so the loop can exit
         scope.cancel()
@@ -179,6 +181,7 @@ class ListenerService : Service() {
                 "pull" -> showPullRequest(id)
                 "unlock-challenge" -> answerUnlockChallenge(pairing, value)
                 "sms-req" -> answerSmsRequest(pairing, value)
+                "ask" -> PhoneAsk.handle(applicationContext, scope, pairing, value)
                 "call" -> CallBridge.control(applicationContext, scope, Store(applicationContext), value)
                 "files" -> runCatching { handleFileOffer(JSONObject(value).getJSONArray("files")) }
                 "ring" -> if (value == "start") startRinging() else stopRinging()

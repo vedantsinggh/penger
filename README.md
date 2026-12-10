@@ -28,6 +28,7 @@ away.
 | **Clipboard** | Copy on the laptop, paste on the phone: text and images (up to 10 MB). Getting the phone's clipboard takes one tap on the phone, because Android doesn't let apps read it in the background; to put a picture on the laptop's clipboard, use Share → **Copy to laptop**. |
 | **Login codes** | A one-time code that reaches your phone by text or notification pops up on the laptop with a **Copy code** button, or goes straight to the clipboard if you like. It stays out of clipboard history and is cleared after a minute. Off by default: see [Login codes](docs/login-codes.md). |
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
+| **Recent photos** | The app's Photos page shows the phone's newest photos and screenshots. Click one for the full photo, then copy it, save it or drag it out. A new screenshot offers **Copy screenshot**. Off by default: see [Photos](docs/photos.md). |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
 | **Media remote** | What plays on the laptop shows on the phone as a media notification with play, pause, skip and a seek bar. What plays on the phone shows in the laptop's media controls (KDE's and GNOME's media widgets), and the keyboard's media keys work it. Covers travel as small thumbnails, only when the track changes. On by default; the phone's side needs notification access. |
 | **Live activities** | Ongoing phone notifications with a progress bar or a clock (a delivery, a ride, a timer, directions) show on the laptop as one notification that updates in place, and in the app's sidebar and the tray. They go away when they end on the phone. Off by default: see [Live activities](docs/live-activities.md). |
@@ -150,7 +151,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 
 | Command | What it does |
 |---|---|
-| `penger app [page]` | Open the app, optionally on `texts`, `notifications`, `notes`, `files`, `clipboard`, `calls`, `settings` or `pair` |
+| `penger app [page]` | Open the app, optionally on `texts`, `notifications`, `notes`, `files`, `clipboard`, `calls`, `photos`, `settings` or `pair` |
 | `penger pair` | Show the pairing QR code (and print the code in a terminal) |
 | `penger forget` | Unpair: the phone is refused until it pairs again |
 | `penger send [text or link]` | Send text or a link to the phone; with nothing, sends your clipboard |
@@ -193,6 +194,8 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger walk-talk-return [on\|off]` | Bring the call back to the laptop when you return (on by default) |
 | `penger welcome [on\|off]` | The "Welcome back" card after you were away (on by default) |
 | `penger welcome-ollama [on\|off]` | Add a one-line summary of missed texts from a local Ollama (off by default) |
+| `penger photos` | List the phone's newest photos |
+| `penger screenshots [on\|off]` | Offer **Copy screenshot** when the phone takes one (on by default) |
 
 ---
 
@@ -216,7 +219,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `~/.config/penger` | The laptop's certificate, the pairing token and your settings |
 | `~/Notes/Penger` | Your synced notes and to-do lists, as Markdown |
 | `~/Downloads/phone` | Files received from the phone |
-| `~/.cache/penger` | App icons and photos shown in notifications |
+| `~/.cache/penger` | App icons and photos shown in notifications, and the last few full photos you opened from the phone |
 
 ---
 

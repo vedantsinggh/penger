@@ -72,4 +72,6 @@ COMMANDS = {
     "welcome": switch("The “Welcome back” card after you were away", "welcome-off", False, "welcome"),
     "welcome-ollama": switch("A one-line summary of missed texts from a local Ollama", "welcome-ollama-on", True,
                              "welcome-ollama"),
+    "photos": lambda args, report: __import__("penger_photos").photos_cli(args, report),
+    "screenshots": lambda args, report: __import__("penger_photos").screenshots_command(CONF)(args, report),
 }
