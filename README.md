@@ -1,333 +1,214 @@
-<p align="center">
-  <img src="docs/img/banner.png" alt="Penger: local-first Linux desktop companion connecting Android and Linux" width="100%">
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-ffb4ab?labelColor=1a1110&style=flat"></a>
-  <a href="#requirements"><img alt="Linux" src="https://img.shields.io/badge/Linux-GNOME%20%26%20KDE-ffb4ab?labelColor=1a1110&style=flat&logo=linux&logoColor=white"></a>
-  <a href="#requirements"><img alt="Android" src="https://img.shields.io/badge/Android-10%2B-ffb4ab?labelColor=1a1110&style=flat&logo=android&logoColor=white"></a>
-</p>
-
-<p align="center">
-  <img src="docs/img/demo.gif" alt="Replying to a message from the laptop" width="560"><br>
-  <sub>Replying to a message from the laptop. The reply is sent directly from your phone.</sub>
-</p>
-
 # Penger
 
-**Penger** is a lightweight, local-first Linux desktop companion connecting Android and Linux with smart notifications, local AI assistance, and an animated penguin interface.
+**Your Android phone and your Linux laptop, working as one.** Texts, notifications, files, the
+clipboard, calls, notes and to-do lists, plus locking and unlocking the laptop as you walk away and
+come back. Everything travels directly between your two devices over your own Wi-Fi: no account, no
+cloud, no server in between.
 
-Like Apple's Continuity between a Mac and an iPhone, Penger bridges your Linux PC and Android phone with peer-to-peer simplicity: no accounts, no cloud servers, and no data leaving your local network.
+Works on **KDE Plasma** and **GNOME**, on Wayland and X11, with **Android 10 or newer**.
 
----
-
-## Long-Term Vision
-
-The vision for Penger is to become a charming, intelligent, and unobtrusive desktop companion for Linux users:
-
-- 🐧 **Animated Desktop Penguin:** A lightweight, pixel-art penguin floating on the Linux desktop that reacts to phone events, system notifications, and interactions.
-- 📱 **Seamless Phone Integration:** A robust Android-to-Linux communication backbone.
-- 🧠 **Local-First AI Assistance:** Powered by local models running via [Ollama](https://ollama.com/), ensuring zero private data ever touches external servers.
-- 🔔 **Intelligent Notification Summaries:** On-device AI digests and groups noisy smartphone notifications into actionable desktop insights.
-- 🔑 **Local OTP Detection & Smart Clipboard:** Automated detection of one-time login passcodes from incoming SMS and notifications with configurable desktop clipboard injection.
-- 🎙️ **Push-to-Talk Desktop Voice:** Local voice commands and transcription powered by fast local speech recognition models.
-- 🖥️ **Full Desktop Support:** First-class compatibility with both **GNOME** and **KDE Plasma** across Wayland and X11.
-
-> [!NOTE]
-> **Implementation Status:** The core Android-to-Linux integration infrastructure, dual desktop backend (GNOME & KDE Plasma), system tray, and CLI are fully implemented and operational today. The animated penguin desktop UI, Ollama AI integration, and local speech recognition are part of the active development roadmap and not yet implemented in this release.
+<p align="center">
+  <img src="docs/img/app-texts.png" alt="The Penger app on the laptop, showing a text conversation" width="820">
+</p>
 
 ---
 
-## Current Features (What Works Today)
+## What it does
 
-<table>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-reply.png" alt="The reply window on the laptop"></td>
-    <td width="50%" valign="middle">
-      <h3>Reply from your keyboard</h3>
-      <p>Phone notifications appear on the laptop with the app icon, the sender's avatar, and quick action buttons.</p>
-      <p><b>Reply</b> opens a native dialog, sending the text reply back through the phone. Dismissing a notification on the phone dismisses it on Linux as well. Tested with WhatsApp, Signal, and Google Messages.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-files.png" alt="Accepting a file transfer"></td>
-    <td width="50%" valign="middle">
-      <h3>File transfer with consent</h3>
-      <p>Share photos, videos, or documents bidirectionally. Right-click any file in <b>Dolphin</b> or <b>Nautilus</b> and choose <b>Send to Phone</b>, or use the phone's Share sheet.</p>
-      <p>Incoming transfers display <b>Accept</b> or <b>Decline</b> prompts before saving. Transfers achieve 45–55 MB/s over a 5 GHz local Wi-Fi / hotspot link.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-phone.png" alt="Penger Android app"></td>
-    <td width="50%" valign="middle">
-      <h3>Native Android Companion</h3>
-      <p>Share web links to open immediately in your default Linux browser. Text copied on the laptop syncs to Android, and tapping <b>Send Clipboard</b> sends it back.</p>
-      <p><code>penger ring</code> triggers an alarm on the phone at full volume, even when set to silent.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-settings.png" alt="Settings and diagnostics window"></td>
-    <td width="50%" valign="middle">
-      <h3>Proximity Lock & Hardware Unlock</h3>
-      <p>The phone broadcasts an authenticated Bluetooth LE beacon that changes every 30 seconds. When you walk out of range, your Linux session locks automatically without interrupting active typing.</p>
-      <p>When you return, the laptop unlocks using a hardware-backed cryptographic challenge signed inside the phone's secure keystore. A locked phone cannot unlock the PC.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-sms.png" alt="The SMS window on Linux"></td>
-    <td width="50%" valign="middle">
-      <h3>SMS on the Desktop</h3>
-      <p>Open the <b>Texts</b> page of the Penger app (<code>penger sms</code>) to read and reply to plain SMS conversations, with contact names fetched on demand from the phone.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-qs.png" alt="Quick Settings tile"></td>
-    <td width="50%" valign="middle">
-      <h3>Quick Settings & Hotspot Nudge</h3>
-      <p>Toggle the link at any time from Android's Quick Settings tile. When the laptop loses internet while the phone is near, Android offers a one-tap hotspot prompt.</p>
-    </td>
-  </tr>
-</table>
+Most of Penger works in the background with no window open. The **Penger app** is there for when you
+sit down to do something with your phone, and the **tray icon** puts the everyday actions one click
+away.
+
+| | |
+|---|---|
+| **Texts** | Read and answer your phone's SMS conversations from the laptop. |
+| **Notifications** | Phone notifications appear on the laptop with the sender's photo and their buttons. Reply right from the notification, or from the app's Notifications tab. Dismiss one on the phone and it disappears here too. |
+| **Notes and to-do lists** | Kept on both devices and editable on either, even when they're apart. They sync as soon as the phone connects. If the same note changed on both, you get both versions: nothing is ever lost. On the laptop they are plain Markdown files in `~/Notes/Penger`, so any editor works too. |
+| **Files** | Drag files onto the app, right-click **Send to Phone** in Dolphin or Files, or use the phone's Share sheet. Each side asks before saving (you can turn that off). Fast: tens of MB/s on a good Wi-Fi link. |
+| **Clipboard** | Copy on the laptop, paste on the phone. Getting the phone's clipboard takes one tap on the phone, because Android doesn't let apps read it in the background. |
+| **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. |
+| **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
+| **Find my phone** | Ring the phone at full volume, even on silent. |
+| **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
+
+<p align="center">
+  <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
+  <img src="docs/img/app-notifications.png" alt="Phone notifications with Reply buttons" width="49%">
+</p>
+<p align="center">
+  <img src="docs/img/app-files.png" alt="Files: drop files to send them, and recent transfers" width="49%">
+  <img src="docs/img/app-settings.png" alt="Settings: pairing, proximity lock and unlock" width="49%">
+</p>
 
 ---
 
-## Architecture
+## Install
 
-Penger operates on a purely local, peer-to-peer architecture:
+### What you need
 
-```text
-Android Device (app.penger)                                        Linux Desktop (Penger Daemon)
-┌─────────────────────────────────────────┐                        ┌─────────────────────────────────────────┐
-│ • Background ListenerService            │  <=== pinned TLS ===>  │ • HTTPS Server (localhost / LAN)        │
-│ • Notification Mirroring & Actions      │   (HTTP/1.1 + SSE)     │ • CLI Tool (`penger`)                   │
-│ • Bi-directional File Transfers         │                        │ • Desktop Abstraction Layer:            │
-│ • Telephony & SMS Bridge                │                        │     - GNOME (GSConnect / Mutter)        │
-│ • Secure Keystore Unlock Key            │                        │     - KDE Plasma (Klipper / KScreen)    │
-├─────────────────────────────────────────┤                        ├─────────────────────────────────────────┤
-│ • Rotating BLE Beacon                   │  ... Bluetooth LE ...> │ • BlueZ BLE Proximity Scanner           │
-│   HMAC-SHA256 beacon tag                │                        │ • Distance & Inactivity Tracker         │
-├─────────────────────────────────────────┤                        ├─────────────────────────────────────────┤
-│ • StrongBox / Keystore Signing          │  <-- challenge/resp -- │ • Hardware-backed Session Unlocker      │
-│   ECDSA P-256 / Ed25519                 │                        │   logind / KScreenLocker DBus           │
-└─────────────────────────────────────────┘                        └─────────────────────────────────────────┘
-                                                                                        │
-                                                                   [Planned: Penger Companion UI]
-                                                                   ┌─────────────────────────────────────────┐
-                                                                   │ • Floating Pixel-Art Penguin Sprite     │
-                                                                   │ • Local Ollama LLM Inference Bridge     │
-                                                                   │ • Smart Notification Summarizer         │
-                                                                   │ • Local Push-to-Talk Speech Engine      │
-                                                                   └─────────────────────────────────────────┘
-```
-
-### Components
-
-1. **Linux Daemon (`daemon/penger_daemon.py`):**
-   A lightweight Python daemon serving an HTTPS API and Server-Sent Events (SSE) stream. Pushes notifications, links, and clipboard data to the phone, handles file uploads, and coordinates proximity scanning.
-2. **Desktop Abstraction Layer (`daemon/desktop/`):**
-   Automatically detects whether the host session is **KDE Plasma** or **GNOME** (Wayland or X11) and provides native clipboard access (KDE Klipper D-Bus or GNOME GSConnect bridge), screen locking (KScreenLocker or Mutter ScreenSaver), session unlocking (`loginctl`), and file manager context menus.
-3. **Command-Line Interface (`bin/penger`):**
-   Full-featured CLI supporting all desktop actions, queries, settings, and diagnostics.
-4. **Android Client (`android/`):**
-   A native Kotlin / Jetpack Compose application (`app.penger`) targeting Android 10+. Features foreground connection maintenance, Quick Settings tile control, notification listener, camera-less QR pairing, and hardware keystore signature verification.
-5. **System Tray (`daemon/penger_tray.py`):**
-   StatusNotifierItem (SNI) system tray indicator showing connection status, quick clipboard triggers, and direct access to pairing and settings.
-
----
-
-## Desktop Support and Compatibility Matrix
-
-| Feature | GNOME (Wayland / X11) | KDE Plasma (Wayland) | KDE Plasma (X11) |
-|---|---|---|---|
-| **Local HTTPS & SSE Sync** | Full | Full | Full |
-| **Notifications & Replies** | Full (`org.freedesktop.Notifications`) | Full (`org.freedesktop.Notifications`) | Full (`org.freedesktop.Notifications`) |
-| **Shared Clipboard** | Full (via GSConnect extension) | Full (native via Klipper D-Bus) | Full (native via Klipper D-Bus) |
-| **Proximity Auto-Lock** | Full (Mutter Idle + ScreenSaver) | Full (Distance + ScreenSaver lock) | Full (ScreenSaver / xprintidle) |
-| **Phone Unlock** | Full (`loginctl unlock-session`) | Full (KScreenLocker logind signal) | Full (KScreenLocker logind signal) |
-| **File Manager Context Menu** | Nautilus (GNOME Files) | Dolphin (KIO ServiceMenu) | Dolphin (KIO ServiceMenu) |
-| **Call Controls & Bluetooth Audio** | Full (`bluetoothctl` + `pactl`) | Full (`bluetoothctl` + `pactl`) | Full (`bluetoothctl` + `pactl`) |
-| **Offline Hotspot Nudge** | Full (`nmcli` + BlueZ) | Full (`nmcli` + BlueZ) | Full (`nmcli` + BlueZ) |
-| **System Tray Indicator** | Optional (`penger tray` via AppIndicator) | Optional (`penger tray` via native SNI) | Optional (`penger tray` via native SNI) |
-
----
-
-## Installation and Setup
-
-### 1. Requirements
-
-- **Linux PC:** GNOME or KDE Plasma (Wayland or X11). Requires Python 3, PyGObject, `python3-cryptography` (for unlock), OpenSSL, Avahi, BlueZ, and `libnotify-bin`.
-- **Android Phone:** Android 10 or newer (tested up to Android 16).
-- **Network:** Both devices must be on the same local Wi-Fi network, or the PC connected to the phone's personal hotspot.
-
-### 2. PC Setup
-
-Install dependencies:
+- **Laptop:** Linux with KDE Plasma or GNOME. Python 3, PyGObject, GTK 4, libadwaita 1.5 or newer,
+  OpenSSL, Avahi and libnotify. BlueZ for lock and unlock; `python3-cryptography` for unlock.
+- **Phone:** Android 10 or newer.
+- **Network:** both on the same Wi-Fi, or the laptop on the phone's hotspot. The phone finds the
+  laptop through mDNS, so different networks, guest Wi-Fi with client isolation and VPNs don't work.
+  Lock, unlock and the hotspot request use Bluetooth and work without a shared network. Details in
+  [Connectivity](docs/connectivity.md).
 
 ```bash
-# Debian / Ubuntu (GNOME or KDE Plasma)
-sudo apt install python3-gi python3-cryptography gir1.2-adw-1 gir1.2-gtk-4.0 \
+# Debian / Ubuntu
+sudo apt install python3-gi python3-cryptography gir1.2-gtk-4.0 gir1.2-adw-1 \
                  openssl avahi-daemon libnotify-bin xdg-utils
-
 # Fedora
-sudo dnf install python3-gobject python3-cryptography libadwaita gtk4 \
-                 openssl avahi libnotify xdg-utils
-
-# Arch Linux
-sudo pacman -S python-gobject python-cryptography libadwaita gtk4 \
-               openssl avahi libnotify xdg-utils
+sudo dnf install python3-gobject python3-cryptography gtk4 libadwaita openssl avahi libnotify xdg-utils
+# Arch
+sudo pacman -S python-gobject python-cryptography gtk4 libadwaita openssl avahi libnotify xdg-utils
 ```
 
-Clone the repository and run the installer:
+On **GNOME**, clipboard sync also needs the [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/)
+extension enabled (no pairing in GSConnect is needed; Penger only uses its clipboard bridge). On
+**KDE Plasma** it works out of the box through Klipper.
+
+### The laptop
 
 ```bash
-git clone https://github.com/vedantsinggh/penger.git penger
+git clone https://github.com/vedantsinggh/penger.git
 cd penger
 ./install.sh
 ```
 
-`install.sh` runs completely in user space without `sudo`:
-- Automatically detects GNOME or KDE Plasma.
-- Installs the `penger` command.
-- Sets up `penger.service`, which starts with your desktop session.
-- Keeps pairing tokens, certificates, and settings in `~/.config/penger`.
-- Registers file manager integrations (**Send to Phone** in Dolphin and Nautilus).
+The installer needs no `sudo`. It links the `penger` command into `~/.local/bin`, installs a systemd
+user service that starts with your desktop session, adds **Penger** to your app menu, and adds
+**Send to Phone** to Dolphin and Files. It says what is missing, if anything.
 
-> **Clipboard setup on GNOME:** Install and enable the [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) extension (v74+ on GNOME 50). No device pairing with GSConnect is needed; Penger communicates via its local clipboard bridge.  
-> **Clipboard setup on KDE Plasma:** Works out of the box with Plasma's native Klipper service; no extensions required.
+### The phone
 
-### 3. Android App Setup
-
-Building requires JDK 17+ and the Android SDK (API level 34+). Enable USB debugging on your phone:
+Build the app with JDK 17 (a full JDK: a runtime-only Java has no compiler) and install it over USB
+with USB debugging switched on:
 
 ```bash
 cd android
-./gradlew assembleDebug
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### 4. Pairing
+### Pair them
 
-Start the pairing dialog:
+1. On the laptop, run `penger pair` (or open the app: **Settings → Pair a Phone…**).
+2. In the Penger app on the phone, tap **Scan QR code**.
+3. On the phone, turn on **Receive from laptop**, then whichever features you want: notification
+   mirroring, texts, calls, proximity, unlock.
 
-```bash
-penger pair
-```
-
-1. A window opens displaying a secure QR code.
-2. In the Penger Android app, tap **Scan QR code** and point the camera at your screen.
-3. Tap **Test connection** in the app to verify.
-4. If your camera is unavailable, copy the textual code from the terminal and paste it directly into the app.
-
-> [!CAUTION]
-> The pairing code contains the shared secret token for your laptop. Never share or stream this code publicly.
+The QR code is a password for your laptop: it closes by itself after five minutes, and nobody else
+should photograph it.
 
 ---
 
-## Command-Line Usage
+## Using it
 
-All features are available from the `penger` command:
+### The app
 
-| Command | Description |
+Open **Penger** from your app menu, or run `penger app`. The sidebar shows whether your phone is
+connected and has a **Ring** button. Tabs: **Texts**, **Notifications**, **Notes**, **Files**,
+**Clipboard**, **Calls** and **Settings**.
+
+Settings holds only the laptop's own switches. The phone's switches live in the phone app; where a
+laptop feature needs one of them, the app says which. Closing the window quits the app (it uses
+about 55-60 MB while open); everything in the background keeps working.
+
+### The tray icon
+
+Turn it on in **Settings → Show tray icon** (it then starts at every login) or run `penger tray`.
+
+- whether the phone is connected right now
+- **Send Clipboard to Phone**, **Get Phone's Clipboard**, **Ring My Phone** / **Stop Ringing**
+- shortcuts to **Texts**, **Notifications**, **Notes**, **Files** and **Calls**
+- quick switches: **Share What I Copy**, **Lock When Phone Walks Away**, **Ask Before Accepting Files**
+- **Pair a Phone…**, **Settings…**, **Hide Tray Icon**
+
+### The command line
+
+Everything is also a command, handy for keyboard shortcuts and scripts:
+
+| Command | What it does |
 |---|---|
-| `penger pair` | Display pairing QR code and token for phone registration. |
-| `penger send <link or text>` | Push text or a URL to the phone (or send current clipboard if omitted). |
-| `penger pull` | Request the phone's current clipboard text. |
-| `penger sync [on\|off]` | Toggle or query automatic bidirectional clipboard sync. |
-| `penger send-file <path>...` | Transfer files to the phone (prompts on phone before download). |
-| `penger confirm [on\|off]` | Require confirmation before accepting incoming files on PC (default: on). |
-| `penger app [page]` | Open the Penger app: `texts`, `notifications`, `notes`, `files`, `clipboard`, `calls`, `settings` or `pair`. |
-| `penger settings` | Open the app's Settings page. |
-| `penger forget` | Unpair: the paired phone is refused until it pairs again. |
-| `penger tray` | Launch lightweight StatusNotifierItem system tray indicator. |
-| `penger ring [stop]` | Sound an alarm on the phone at full volume (find my phone). |
-| `penger sms` | Open the app's Texts page. |
-| `penger call <number>` | Dial a phone number from the phone. |
-| `penger answer` / `decline` / `hangup` | Control incoming and active phone calls from the laptop. |
-| `penger audio [connect]` | Connect Bluetooth Hands-Free Profile (HFP) for call audio. |
-| `penger autolock [on\|off]` | Toggle automatic screen locking when the phone is out of range. |
-| `penger unlock [on\|off\|forget\|status]` | Configure cryptographic hardware unlock from the phone. |
-| `penger hotspot [on\|off\|test]` | Trigger one-tap hotspot notification when PC loses internet. |
-| `penger presence` | Display real-time Bluetooth beacon signal strength and distance. |
+| `penger app [page]` | Open the app, optionally on `texts`, `notifications`, `notes`, `files`, `clipboard`, `calls`, `settings` or `pair` |
+| `penger pair` | Show the pairing QR code (and print the code in a terminal) |
+| `penger forget` | Unpair: the phone is refused until it pairs again |
+| `penger send [text or link]` | Send text or a link to the phone; with nothing, sends your clipboard |
+| `penger pull` | Ask the phone for its clipboard |
+| `penger send-file <file>...` | Send files to the phone |
+| `penger ring [stop]` | Ring the phone, or stop it |
+| `penger call <number>` | Dial a number from the phone |
+| `penger answer` / `decline` / `hangup` | Handle the phone's current call |
+| `penger audio [connect]` | Check or connect Bluetooth call audio |
+| `penger sms` | Open the app on Texts |
+| `penger settings` | Open the app on Settings |
+| `penger tray` | Show the tray icon |
+| `penger sync [on\|off]` | Automatic clipboard sharing |
+| `penger confirm [on\|off]` | Ask before accepting files from the phone |
+| `penger proximity [on\|off]` | Listen for the phone's Bluetooth beacon |
+| `penger presence` | How near the phone is, with signal strength |
+| `penger autolock [on\|off]` | Lock when the phone walks away |
+| `penger unlock [on\|off\|forget\|status]` | Unlock with the phone |
+| `penger hotspot [on\|off\|test]` | Ask the phone for a hotspot when offline |
 
 ---
 
-## Security & Privacy Model
+## Privacy and security
 
-Penger maintains strict local-first security guarantees:
+- **Nothing leaves your network.** No accounts, no servers, no analytics. The phone talks to the
+  laptop directly over your Wi-Fi or its own hotspot.
+- **Encrypted and pinned.** Every connection uses TLS. The phone pins the laptop's certificate when
+  you pair, and every request carries a random secret token. `penger forget` makes a new one.
+- **Asks before acting.** Files are only saved after you accept them; only `http`/`https` links are
+  ever opened; calls can only be placed by programs on the laptop itself.
+- **A beacon nobody else can follow.** The Bluetooth proximity beacon changes every 30 seconds and
+  only your laptop can recognise it. It carries no name and no location.
+- **Unlocking needs all of it:** your phone right next to the laptop, the phone itself unlocked, a
+  signature from a key that never leaves the phone's secure hardware, and someone touching the laptop.
+- **Little kept on disk.** Texts and notifications stay on the phone; the laptop only shows them.
+  What Penger keeps lives in a few plain places:
 
-- **Pinned TLS & Bearer Authentication:** Every local connection uses TLS with a self-signed certificate generated at install time. The phone pins the SHA-256 fingerprint during pairing, and requests require a high-entropy bearer token.
-- **Strictly Local Network:** No servers, no accounts, and no analytics. Data travels directly over local Wi-Fi or hotspot connections.
-- **Explicit File Consent:** Incoming transfers require user approval before saving. Files are written to temporary paths with sanitized filenames and verified against size quotas.
-- **Ephemeral Proximity Beacon:** The Bluetooth LE beacon rotates every 30 seconds using HMAC-SHA256, contains no identifying information or MAC address leakage, and cannot be tracked by third parties.
-- **Hardware-Backed Unlock:** Unlocking requires proximity, an active desktop session, an unlocked phone, and an ECDSA/Ed25519 signature generated in the phone's hardware Keystore / StrongBox.
-
----
-
-## Roadmap
-
-### 1. Phone Integration
-- [x] Bidirectional link and text sharing.
-- [x] Bidirectional file transfer with per-device confirmation prompts.
-- [x] Push notification mirroring with inline keyboard replies and action buttons.
-- [x] Bluetooth LE proximity detection and automatic session locking.
-- [x] Cryptographic hardware-backed session unlock.
-- [x] Desktop SMS conversation viewer and sender.
-- [x] Phone call control (ringing notifications, answer, decline, dialer).
-- [x] Offline hotspot nudge notification.
-- [x] Android Quick Settings toggle tile.
-- [x] Find my phone alarm.
-
-### 2. Penger Implemented Features
-- [x] Unified desktop abstraction layer (`daemon/desktop/`).
-- [x] Full KDE Plasma support (Wayland and X11) with native Klipper clipboard integration.
-- [x] Dolphin file manager integration via KIO ServiceMenu.
-- [x] Native StatusNotifierItem (SNI) system tray indicator (`penger tray`).
-- [x] systemd user service that starts with the desktop session (`penger.service`).
-- [x] Comprehensive test suite covering desktop detection, KDE/GNOME backends, and installer.
-
-### 3. Planned Penger Features
-- [ ] **Animated Desktop Companion:** Lightweight floating pixel-art penguin companion on the desktop reacting to phone events.
-- [ ] **Local AI with Ollama:** Seamless bridge to local Ollama LLMs for private, on-device query answering.
-- [ ] **Smart Notification Summaries:** On-device clustering and bullet-point summaries of notification batches.
-- [ ] **Automated OTP Detection:** Instant detection and one-tap clipboard copy of incoming verification codes.
-- [ ] **Push-to-Talk Voice Interaction:** Local voice transcription and companion commands.
-
-### 4. Future Enhancements
-- [ ] Packaging: Signed Android APK releases, F-Droid inclusion, Flatpak / `.deb` / Arch PKGBUILD.
-- [ ] Folder transfer support.
-- [ ] Multi-device pairing (multiple phones or tablets).
-- [ ] Media player remote controls (MPRIS bridge).
+| Where | What |
+|---|---|
+| `~/.config/penger` | The laptop's certificate, the pairing token and your settings |
+| `~/Notes/Penger` | Your synced notes and to-do lists, as Markdown |
+| `~/Downloads/phone` | Files received from the phone |
+| `~/.cache/penger` | App icons and photos shown in notifications |
 
 ---
 
-## Contributing and Development
-
-Contributions, bug reports, and suggestions are welcome!
+## Development
 
 ```text
-bin/           CLI entry point (penger)
-daemon/        Python background service, desktop abstractions, GTK4/Adwaita windows
-  desktop/     Desktop environment backends (GNOME, KDE Plasma, generic)
-android/       Kotlin / Jetpack Compose Android companion application
-integrations/  Desktop entry files, Dolphin service menus, and Nautilus scripts
-tests/         Unit test suite covering desktop detection, backends, and installer
+daemon/
+  penger_daemon.py    the background service and the `penger` command
+  penger_app.py       the desktop app (pages in penger_ui/)
+  penger_tray.py      the tray icon
+  penger_notes.py     notes storage and sync
+  desktop/            KDE Plasma, GNOME and generic desktop backends
+android/              the phone app (Kotlin, Jetpack Compose)
+integrations/         app launcher, Dolphin and Files menu entries
+tests/                unit tests
 ```
 
-### Running Tests
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests        # run the tests
+python3 -I daemon/penger_daemon.py serve     # run the service from the source tree
+python3 -I daemon/penger_app.py              # run the app from the source tree
 ```
 
-### Running Service from Source
-```bash
-python3 -I daemon/penger_daemon.py serve
-```
+### Planned
+
+- A small animated penguin on the desktop that reacts to your phone
+- Notification summaries and one-tap copying of login codes, powered by a local model ([Ollama](https://ollama.com/))
+- Push-to-talk voice commands with local speech recognition
+- Sending whole folders, more than one phone, and media controls
 
 ---
 
-## License & Attribution
+## License
 
-- **Penger** is licensed under the [MIT License](LICENSE).
-- Forked from [ecoz](https://github.com/dakshhpanchal/ecoz) by **Daksh Panchal** (MIT).
+MIT. See [LICENSE](LICENSE).
 
-Special thanks to the [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect), [KDE Connect](https://kdeconnect.kde.org/), and [LocalSend](https://localsend.org/) communities for pioneering open-source device connectivity.
+Forked from [ecoz](https://github.com/dakshhpanchal/ecoz) by **Daksh Panchal** (MIT).
