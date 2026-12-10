@@ -74,7 +74,7 @@ class FilesPage(Page):
         received.add(open_row)
 
         self._history = Adw.PreferencesGroup(title="Recent transfers")
-        self._empty = Adw.ActionRow(title="Nothing yet", subtitle="Transfers since the service started appear here.")
+        self._empty = Adw.ActionRow(title="No files yet", subtitle="Drop a file on this window and it flies off to your phone.")
         self._history.add(self._empty)
         self._rows = []
 

@@ -23,7 +23,7 @@ class CallsPage(Page):
         page = Adw.PreferencesPage()
 
         current = Adw.PreferencesGroup(title="Current call")
-        self._call_row = Adw.ActionRow(title="No call", subtitle="Calls on your phone show up here.")
+        self._call_row = Adw.ActionRow(title="No call right now", subtitle="When your phone rings, you can answer from here.")
         self._answer = Gtk.Button(label="Answer", valign=Gtk.Align.CENTER, css_classes=["suggested-action"])
         self._decline = Gtk.Button(label="Decline", valign=Gtk.Align.CENTER, css_classes=["destructive-action"])
         self._hangup = Gtk.Button(label="Hang Up", valign=Gtk.Align.CENTER, css_classes=["destructive-action"])

@@ -112,7 +112,7 @@ class PengerWindow(Adw.ApplicationWindow):
         sidebar = Adw.NavigationPage(title="Penger", child=side_view)
 
         # ---- content ------------------------------------------------------------------
-        self._stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self._stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=140)
         self._content_view = Adw.ToolbarView(content=self._stack)
         self._content_view.add_top_bar(Adw.HeaderBar())
         self._content = Adw.NavigationPage(title="Penger", child=self._content_view)
@@ -214,6 +214,7 @@ class PengerWindow(Adw.ApplicationWindow):
     def _got_status(self, result):
         self._status_busy = False
         status = None if isinstance(result, Exception) else result
+        self._announce_files(self._status if self._have_status else None, status)
         self._status, self._have_status = status, True
         connected = bool(status and status.get("phone_connected"))
         self._dot.set_css_classes(["status-dot", "on" if connected else "off" if status else "down"])
@@ -241,6 +242,20 @@ class PengerWindow(Adw.ApplicationWindow):
         self._start.set_visible(status is None)
         for page in self._pages.values():
             page.on_status(status)
+
+    def _announce_files(self, before, now):
+        """A little cheer when a file lands, unless you are already looking at the Files page."""
+        def landed(status):
+            return {(t["name"], t["time"]): t for t in (status or {}).get("transfers") or []
+                    if t.get("state") == "done"}
+
+        if before is None or now is None or self._current is self._pages.get("files"):
+            return
+        new = [t for key, t in landed(now).items() if key not in landed(before)]
+        if new:
+            names = ", ".join(t["name"] for t in new[:2]) + (" and more" if len(new) > 2 else "")
+            verb = "Delivered" if new[0]["direction"] == "to-phone" else "Got"
+            self.toast(f"{verb} {names}. Nice!")
 
     # ---- sidebar actions --------------------------------------------------------------
     def _ring_phone(self, _button):

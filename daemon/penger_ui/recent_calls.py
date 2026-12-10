@@ -77,7 +77,7 @@ class RecentCallsGroup:
         self._clear()
         calls = reply.get("calls", []) if reply.get("ok") else []
         self._note.set_visible(not calls)
-        self._note.set_title("No calls" if reply.get("ok") else "Couldn't load calls")
+        self._note.set_title("No calls to show" if reply.get("ok") else "Couldn't load calls")
         self._note.set_subtitle(escape(reply.get("error", "")) if not reply.get("ok") else "")
         for call in calls[:SHOWN]:
             row = self._row(call)

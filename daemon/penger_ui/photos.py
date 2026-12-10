@@ -148,7 +148,7 @@ class PhotosPage(Page):
             self._grid.remove(child)
         photos = reply.get("photos", [])
         if not photos:
-            return self._show_state("No photos", "Your phone's newest photos and screenshots show up here.")
+            return self._show_state("No photos yet", "Take one, and the newest photos and screenshots land here.")
         for photo in photos:
             self._grid.append(self._tile(photo))
         self._list_stack.set_visible_child_name("grid")

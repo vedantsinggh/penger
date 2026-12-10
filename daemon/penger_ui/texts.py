@@ -57,7 +57,7 @@ class TextsPage(Page):
         chat = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         for w in (self._chat_title, self._scroll, self._error, compose):
             chat.append(w)
-        pick = Adw.StatusPage(icon_name="mail-unread-symbolic", title="Pick a conversation",
+        pick = Adw.StatusPage(icon_name="mail-unread-symbolic", title="Who shall we talk to?",
                               description="Your phone's texts appear on the left.")
 
         self._right = Gtk.Stack()
@@ -71,7 +71,7 @@ class TextsPage(Page):
         self._stack = Gtk.Stack()
         self._stack.add_named(split, "texts")
         self._stack.add_named(self._state, "state")
-        self._show_state("Loading texts…", "Asking your phone.")
+        self._show_state("Fetching your texts…", "Penger is asking your phone.")
         self.widget = self._stack
 
     # ---- polling, only while this page is on screen ----------------------------------
@@ -141,7 +141,7 @@ class TextsPage(Page):
             self._list.select_row(select)
         self._list.handler_unblock_by_func(self._picked)
         if not threads:
-            self._show_state("No texts", "Your phone has no text messages.", "mail-unread-symbolic")
+            self._show_state("No texts yet", "When someone writes to you, it will be right here.", "mail-unread-symbolic")
 
     def _thread_row(self, t):
         title = t.get("name") or t["address"] or "Unknown"

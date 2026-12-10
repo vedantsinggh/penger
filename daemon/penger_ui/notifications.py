@@ -38,7 +38,7 @@ class NotificationsPage(Page):
                                       hscrollbar_policy=Gtk.PolicyType.NEVER)
 
         self._empty = Adw.StatusPage(
-            icon_name="notifications-symbolic", title="No notifications",
+            icon_name="notifications-symbolic", title="All quiet",
             description="Phone notifications appear here while they are still on the phone. "
                         "Needs “Mirror notifications” on in the Penger app on your phone.")
         self._stack = Gtk.Stack()
