@@ -278,6 +278,7 @@ class Hub:
         self._addresses = {}  # listener queue -> the phone's address
         self._pending = []   # events waiting for a phone to connect
         self._inflight = {}  # id -> (sent_at, event)
+        self._unacked = threading.Event()  # set while _inflight holds anything: the reaper sleeps otherwise
 
     def subscribe(self, address=None):
         q = queue.Queue()
@@ -324,6 +325,12 @@ class Hub:
     def ack(self, event_id):
         with self._lock:
             self._inflight.pop(event_id, None)
+            if not self._inflight:
+                self._unacked.clear()
+
+    def wait_for_unacked(self):
+        """Block until some event is waiting for its ack."""
+        self._unacked.wait()
 
     def reap(self):
         """Re-send events the phone never confirmed."""
@@ -332,6 +339,8 @@ class Hub:
             stale = [e for sent, e in self._inflight.values() if now - sent > self.RETRY]
             for e in stale:
                 del self._inflight[e["id"]]
+            if not self._inflight:
+                self._unacked.clear()
         for e in stale:
             if e.get("type") not in ("clip", "unlock-challenge", "sms-req", "call"):  # stale by the next retry
                 self._deliver(e)
@@ -342,6 +351,7 @@ class Hub:
                 return "expired"
             if self._listeners:
                 self._inflight[event["id"]] = (time.time(), event)
+                self._unacked.set()
                 for q in self._listeners:
                     q.put(event)
                 return "delivered"
@@ -1934,8 +1944,9 @@ def serve():
     Handler.token = token
     mdns = publish_mdns()  # noqa: F841  (keep the reference alive)
 
-    def reaper():
+    def reaper():  # once a second, but only while an event waits for its ack: no wakeups when all is quiet
         while True:
+            HUB.wait_for_unacked()
             time.sleep(1)
             HUB.reap()
 

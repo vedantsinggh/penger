@@ -105,6 +105,17 @@ class TestHubClose(unittest.TestCase):
         hub.close_all()
         self.assertIs(q.get(timeout=1), d.Hub.CLOSE)
 
+    def test_reaper_sleeps_only_while_an_ack_is_due(self):
+        hub = d.Hub()
+        self.assertFalse(hub._unacked.is_set())  # nothing in flight: the reaper thread stays asleep
+        hub.subscribe("10.0.0.7")
+        event_id = None
+        hub.publish({"type": "text", "value": "hi"})
+        event_id = next(iter(hub._inflight))
+        self.assertTrue(hub._unacked.is_set())
+        hub.ack(event_id)
+        self.assertFalse(hub._unacked.is_set())
+
 
 class TestForget(unittest.TestCase):
     def test_new_token_and_phone_data_removed(self):
