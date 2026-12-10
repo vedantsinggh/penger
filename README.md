@@ -29,6 +29,7 @@ away.
 | **Login codes** | A one-time code that reaches your phone by text or notification pops up on the laptop with a **Copy code** button, or goes straight to the clipboard if you like. It stays out of clipboard history and is cleared after a minute. Off by default: see [Login codes](docs/login-codes.md). |
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
 | **Recent photos** | The app's Photos page shows the phone's newest photos and screenshots. Click one for the full photo, then copy it, save it or drag it out. A new screenshot offers **Copy screenshot**. Off by default: see [Photos](docs/photos.md). |
+| **Phone camera** | **Take Photo** or **Scan Document** on the laptop (or `penger photo` / `penger scan`) opens the phone's camera with one tap; the picture lands on the laptop's clipboard and in `~/Pictures/Phone`. Scans are straightened when OpenCV is installed. See [Photos](docs/photos.md#take-a-photo-or-scan-a-page-from-the-laptop). |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
 | **Media remote** | What plays on the laptop shows on the phone as a media notification with play, pause, skip and a seek bar. What plays on the phone shows in the laptop's media controls (KDE's and GNOME's media widgets), and the keyboard's media keys work it. Covers travel as small thumbnails, only when the track changes. On by default; the phone's side needs notification access. |
 | **Live activities** | Ongoing phone notifications with a progress bar or a clock (a delivery, a ride, a timer, directions) show on the laptop as one notification that updates in place, and in the app's sidebar and the tray. They go away when they end on the phone. Off by default: see [Live activities](docs/live-activities.md). |
@@ -195,6 +196,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger welcome [on\|off]` | The "Welcome back" card after you were away (on by default) |
 | `penger welcome-ollama [on\|off]` | Add a one-line summary of missed texts from a local Ollama (off by default) |
 | `penger photos` | List the phone's newest photos |
+| `penger photo` / `penger scan` | Take a photo or scan a page with the phone; it lands on the clipboard and in `~/Pictures/Phone` |
 | `penger screenshots [on\|off]` | Offer **Copy screenshot** when the phone takes one (on by default) |
 
 ---

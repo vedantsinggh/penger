@@ -47,6 +47,12 @@ class PhotosPage(Page):
         self._current = None    # the photo shown large: {"id", "name", ...}
 
         self._actions = Gtk.Box(spacing=8, margin_top=10, margin_bottom=6, margin_start=14, margin_end=14)
+        for label, mode, tip in (("Take Photo", "photo", "Opens the camera on your phone; the photo lands here"),
+                                 ("Scan Document", "scan", "Photograph a page with your phone; it is straightened "
+                                                           "here and copied")):
+            button = Gtk.Button(label=label, tooltip_text=tip)
+            button.connect("clicked", lambda _b, m=mode: self._camera(m))
+            self._actions.append(button)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Refresh", halign=Gtk.Align.END,
                              hexpand=True)
         refresh.connect("clicked", lambda _b: self._load())
@@ -98,9 +104,20 @@ class PhotosPage(Page):
         self._stack.add_named(photo_page, "photo")
         self.widget = self._stack
 
-    def add_action(self, button):
-        """Other features (taking a photo from the laptop) put their buttons in the page's top bar."""
-        self._actions.prepend(button)
+    def _camera(self, mode):
+        """Ask the phone to open its camera; the picture comes back on its own (see penger_camera)."""
+        def work():
+            try:
+                code, reply = client.request("POST", "/v1/camera", {"mode": mode}, timeout=5)
+            except client.ServiceDown:
+                return "The Penger service isn't running."
+            if code != 200:
+                return reply.get("error", "The service refused that.")
+            if reply.get("status") != "delivered":
+                return "Phone isn't connected."
+            return "Tap the notification on your phone to open its camera."
+
+        client.run_async(work, lambda message: self.window.toast(str(message)))
 
     # ---- the list -------------------------------------------------------------------
     def shown(self):

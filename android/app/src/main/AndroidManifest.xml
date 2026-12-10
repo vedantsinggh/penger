@@ -173,6 +173,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Opens the camera app when the laptop asks for a photo or a scan -->
+        <activity
+            android:name=".CameraActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Penger.Share" />
+
         <!-- Hands images from the laptop's clipboard to the app that pastes them -->
         <provider
             android:name="androidx.core.content.FileProvider"

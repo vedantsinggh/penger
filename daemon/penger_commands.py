@@ -73,5 +73,7 @@ COMMANDS = {
     "welcome-ollama": switch("A one-line summary of missed texts from a local Ollama", "welcome-ollama-on", True,
                              "welcome-ollama"),
     "photos": lambda args, report: __import__("penger_photos").photos_cli(args, report),
+    "photo": lambda args, report: __import__("penger_camera").camera_cli("photo")(args, report),
+    "scan": lambda args, report: __import__("penger_camera").camera_cli("scan")(args, report),
     "screenshots": lambda args, report: __import__("penger_photos").screenshots_command(CONF)(args, report),
 }

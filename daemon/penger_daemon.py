@@ -30,6 +30,7 @@ CLI command: penger
   penger call <number>              dial a number from the phone
   penger photos                     list the phone's recent photos (needs "Recent photos" on in the phone app)
   penger screenshots [on|off]       offer "Copy screenshot" when the phone takes one (default on)
+  penger photo | scan               take a photo or scan a page with the phone; it lands on the clipboard
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
   penger audio [connect]            hear calls on the laptop: connect phone's hands-free audio
@@ -1611,6 +1612,10 @@ FEATURE_REQUESTS["/v1/photos"] = penger_relay.local_only(PHOTOS.handle)
 FEATURE_POSTS["/v1/photos/new"] = PHOTOS.phone_new
 NOTIFICATION_HOOKS.append(PHOTOS)
 STATUS_HOOKS["photos_version"] = lambda: PHOTOS.version
+import penger_camera  # noqa: E402  (take a photo or scan with the phone)
+CAMERA = penger_camera.Camera(HUB.publish, lambda png: clip_images().from_phone(png), notify)
+FEATURE_REQUESTS["/v1/camera"] = penger_relay.local_only(CAMERA.handle_request)
+FEATURE_REQUESTS["/v1/camera/result"] = CAMERA.handle_result
 
 
 # --- notes: synced with the phone whenever it is connected -------------------------------

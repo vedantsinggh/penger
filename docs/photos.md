@@ -27,3 +27,29 @@ It is off by default. **Receive from laptop** must be on in the phone app.
   `penger screenshots off`.
 
 `penger photos` lists the same photos in a terminal.
+
+## Take a photo or scan a page from the laptop
+
+Press **Take Photo** or **Scan Document** on the Photos page, or run `penger photo` or
+`penger scan`. Your phone shows a notification; tap it and the phone's own camera app opens. Take
+the picture and accept it: a moment later it is on the laptop's clipboard and saved in
+`~/Pictures/Phone` (as "Photo …" or "Scan …"). This works whether or not **Recent photos** is on,
+and the phone needs no camera permission for it: its camera app takes the picture.
+
+A **scan** is straightened on the laptop: Penger finds the page's four edges and corrects the
+perspective, so a page photographed at an angle comes out as a flat rectangle. That needs OpenCV
+for Python, which most distributions package:
+
+```bash
+sudo apt install python3-opencv     # Debian / Ubuntu
+sudo dnf install python3-opencv     # Fedora
+sudo pacman -S python-opencv        # Arch
+python3 -c "import cv2"             # no output means it's there
+```
+
+Without it, or when the page's edges aren't clear (a white page on a white desk), the scan is kept
+exactly as taken and the notification says so. The work runs in a separate short-lived process, so
+the background service never loads OpenCV itself.
+
+The laptop's request expires after 15 minutes, and the phone can only send a picture the laptop
+asked for.

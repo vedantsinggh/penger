@@ -182,6 +182,7 @@ class ListenerService : Service() {
                 "unlock-challenge" -> answerUnlockChallenge(pairing, value)
                 "sms-req" -> answerSmsRequest(pairing, value)
                 "ask" -> PhoneAsk.handle(applicationContext, scope, pairing, value)
+                "camera" -> CameraRequest.show(applicationContext, pairing.name, value)
                 "call" -> CallBridge.control(applicationContext, scope, Store(applicationContext), value)
                 "files" -> runCatching { handleFileOffer(JSONObject(value).getJSONArray("files")) }
                 "ring" -> if (value == "start") startRinging() else stopRinging()
