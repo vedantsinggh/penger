@@ -30,6 +30,8 @@
             <action android:name="android.intent.action.SET_TIMER" />
         </intent>
     </queries>
+    <!-- Saving a Wi-Fi network the laptop shared, as a suggestion on Android 10 -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <application
         android:allowBackup="false"
@@ -109,6 +111,14 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:theme="@style/Theme.Penger.Share" />
+
+        <!-- Opened from the "Wi-Fi from laptop" notification: starts Android's "Save network?" sheet -->
+        <activity
+            android:name=".WifiAddActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
             android:theme="@style/Theme.Penger.Share" />
 
         <!-- Share sheet target for images: "Copy to laptop" puts it on the laptop's clipboard -->

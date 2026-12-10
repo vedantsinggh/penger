@@ -18,6 +18,7 @@ CLI command: penger
   penger settings                   open the app's settings
   penger hotspot [on|off|test]      call for a phone hotspot when the laptop has no internet (default off)
   penger call <number>              dial a number from the phone
+  penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
   penger audio [connect]            hear calls on the laptop: connect phone's hands-free audio
   penger sms                        open the app's texts page
@@ -969,6 +970,13 @@ def check_item(kind, value, allowed=("url", "text")):
         return "unknown type"
     if kind == "code" and not 0 < len(value) <= 300:
         return "bad login code"
+    if kind == "wifi":
+        import penger_wifi
+        error = penger_wifi.check(value)
+        if error:
+            return error
+    if kind == "wifi-result" and not 0 < len(value) <= 300:
+        return "bad Wi-Fi answer"
     if kind == "clip" and not value:
         return "empty clipboard"
     if kind == "ring" and value not in ("start", "stop"):
@@ -1436,8 +1444,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad request"})
 
         # "pull" (ask the phone for its clipboard) only makes sense laptop -> phone
-        allowed = ("url", "text", "pull", "clip", "ring", "notif-action", "files", "call",
-                   "notify", "timer") if self.path == "/v1/push" else ("url", "text", "clip", "code")
+        allowed = (("url", "text", "pull", "clip", "ring", "notif-action", "files", "call", "notify", "timer", "wifi")
+                   if self.path == "/v1/push" else ("url", "text", "clip", "code", "wifi-result"))
         error = check_item(kind, value, allowed)
         if error:
             return self._json(400, {"ok": False, "error": error})
@@ -1447,6 +1455,12 @@ class Handler(BaseHTTPRequestHandler):
             if not self._is_local():
                 return self._json(403, {"ok": False, "error": "call commands are local only"})
             return self._json(200, {"ok": True, "status": HUB.publish({"type": "call", "value": value}, queue_offline=False)})
+
+        if self.path == "/v1/push" and kind == "wifi":
+            # a Wi-Fi password: only a process on this laptop may send one, and it is never queued
+            if not self._is_local():
+                return self._json(403, {"ok": False, "error": "Wi-Fi sharing is local only"})
+            return self._json(200, {"ok": True, "status": HUB.publish({"type": "wifi", "value": value}, queue_offline=False)})
 
         if self.path == "/v1/push" and kind == "files":
             # The token is shared with the phone, so only a process on this laptop may offer a
@@ -1475,6 +1489,11 @@ class Handler(BaseHTTPRequestHandler):
         elif kind == "code":  # a login code the phone found: never logged
             if not login_codes().receive(value):
                 return self._json(400, {"ok": False, "error": "not a login code"})
+        elif kind == "wifi-result":  # the phone saved (or didn't save) a network the laptop shared
+            import penger_wifi
+            message = penger_wifi.result_message(value)
+            if message:
+                notify(*message)
         elif kind == "clip":  # automatic sync from the phone: silent
             if clip_sync_enabled():
                 remember_clip(value)
@@ -1851,6 +1870,43 @@ def hotspot_setting(args):
     report(f"Asking the phone for a hotspot when offline is {'on' if HOTSPOT_ON_FLAG.exists() else 'off'}.")
 
 
+def wifi_command(args):
+    """CLI: list saved Wi-Fi networks, or share one with the phone (polkit may ask for your password)."""
+    import penger_wifi
+    if args and args[0] not in ("share", "list"):
+        sys.exit("usage: penger_daemon.py wifi [share [ssid]]")
+    try:
+        networks = penger_wifi.saved_networks()
+    except Exception as e:
+        return report(f"Couldn't ask NetworkManager for saved networks: {e}", failed=True)
+    if not args or args[0] == "list":
+        for n in networks:
+            note = f"  ({n['problem']})" if n["problem"] else ""
+            print(f"{'*' if n['active'] else ' '} {n['ssid']}{note}")
+        return
+    ssid = " ".join(args[1:]) or None
+    network = penger_wifi.find(networks, ssid)
+    if network is None:
+        return report(f"No saved Wi-Fi network called {ssid}." if ssid else
+                      "The laptop isn't on Wi-Fi: name the network, e.g. penger wifi share MyNetwork", failed=True)
+    if network["problem"]:
+        return report(f"{network['ssid']} can't be shared: {network['problem']}.", failed=True)
+    if sys.stdin.isatty():
+        answer = input(f"Send the password for “{network['ssid']}” to your phone? [y/N] ")
+        if answer.strip().lower() not in ("y", "yes"):
+            return report("Nothing sent.")
+    try:
+        psk = penger_wifi.password(network)
+    except PermissionError as e:
+        return report(f"Couldn't get the password for {network['ssid']}: {e}", failed=True)
+    body = push_raw("wifi", penger_wifi.payload(network, psk))
+    if body is None:
+        return report("The service refused that.", failed=True)
+    report(f"Sent {network['ssid']} to the phone. Tap Save on the phone to add it."
+           if body["status"] == "delivered" else "Phone isn't connected, so nothing was sent.",
+           failed=body["status"] != "delivered")
+
+
 def open_app(page=None):
     """Open the desktop app (or bring it forward) on a page."""
     subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("penger_app.py")), *([page] if page else [])],
@@ -2043,6 +2099,8 @@ def main():
         forget_command()
     elif cmd == "codes":
         codes_setting(sys.argv[2:])
+    elif cmd == "wifi":
+        wifi_command(sys.argv[2:])
     elif cmd == "hotspot":
         hotspot_setting(sys.argv[2:])
     elif cmd == "call":

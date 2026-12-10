@@ -12,6 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from . import client
 from .common import CONF, Page, escape, flag_row
+from .wifi import share_dialog
 
 DAEMON_DIR = Path(__file__).resolve().parent.parent
 TRAY = DAEMON_DIR / "penger_tray.py"
@@ -126,6 +127,12 @@ class SettingsPage(Page):
         test_button.connect("clicked", self._test_hotspot)
         test.add_suffix(test_button)
         internet.add(test)
+        wifi = Adw.ActionRow(title="Share a Wi-Fi network with my phone",
+                             subtitle="Sends a saved network and its password; the phone asks before saving it.")
+        wifi_button = Gtk.Button(label="Choose…", valign=Gtk.Align.CENTER)
+        wifi_button.connect("clicked", lambda _b: share_dialog(self.window))
+        wifi.add_suffix(wifi_button)
+        internet.add(wifi)
 
         # ---- this desktop ------------------------------------------------------------
         system = Adw.PreferencesGroup(title="This desktop")

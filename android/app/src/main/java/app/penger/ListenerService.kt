@@ -160,6 +160,7 @@ class ListenerService : Service() {
                 "text" -> copyText(id, value)
                 "clip" -> if (Store(applicationContext).clipboardSync) ClipboardSync.apply(applicationContext, value)
                 "clip-image" -> ClipImages.receive(applicationContext, scope, Store(applicationContext), value)
+                "wifi" -> WifiShare.offer(applicationContext, pairing.name, value)
                 "pull" -> showPullRequest(id)
                 "unlock-challenge" -> answerUnlockChallenge(pairing, value)
                 "sms-req" -> answerSmsRequest(pairing, value)
