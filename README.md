@@ -29,6 +29,7 @@ away.
 | **Login codes** | A one-time code that reaches your phone by text or notification pops up on the laptop with a **Copy code** button, or goes straight to the clipboard if you like. It stays out of clipboard history and is cleared after a minute. Off by default: see [Login codes](docs/login-codes.md). |
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
+| **Media remote** | What plays on the laptop shows on the phone as a media notification with play, pause, skip and a seek bar. What plays on the phone shows in the laptop's media controls (KDE's and GNOME's media widgets), and the keyboard's media keys work it. Covers travel as small thumbnails, only when the track changes. On by default; the phone's side needs notification access. |
 | **Find my phone** | Ring the phone at full volume, even on silent. |
 | **Find my laptop** | Ring the laptop from the phone app or its **Ring laptop** Quick Settings tile. It plays a loud alarm with the volume turned up for up to a minute; stop it from its notification or from the phone. |
 | **Battery** | Each device shows the other's battery: the app's sidebar and the tray on the laptop, the app and the Penger notification on the phone. The laptop tells you when the phone drops to 15% so you can plug it in, and the phone tells you when the laptop does. An optional reminder to unplug the phone at 80% helps its battery last. |
@@ -168,6 +169,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger done -- <command...>` | Run a command, then tell the phone whether it worked and how long it took; exits with the command's own code |
 | `penger timer <20m\|1h30m\|90s> [label]` | Set a timer on the phone: one tap on its notification starts it in the phone's Clock app |
 | `penger media [on\|off]` | Pause music and videos during phone calls (on by default) |
+| `penger remote [on\|off]` | The media remote, both ways (on by default) |
 | `penger battery [alerts\|unplug] [on\|off]` | Both batteries; low-battery alerts (on by default) and the 80% unplug reminder (off) |
 | `penger wifi [share [ssid]]` | List saved Wi-Fi networks, or send one to the phone |
 | `penger hotspot network [<name>\|auto]` | Which saved Wi-Fi is the phone's hotspot (learned by itself) |

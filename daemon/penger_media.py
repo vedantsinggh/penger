@@ -44,7 +44,8 @@ class MediaPauser:
     def players(self):
         names = self._call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                            "ListNames", None, "(as)")[0]
-        return [n for n in names if n.startswith(MPRIS_PREFIX)]
+        # penger_phone is the phone's own player (penger_remote): Android pauses that for the call itself
+        return [n for n in names if n.startswith(MPRIS_PREFIX) and n != MPRIS_PREFIX + "penger_phone"]
 
     def status(self, name):
         from gi.repository import GLib

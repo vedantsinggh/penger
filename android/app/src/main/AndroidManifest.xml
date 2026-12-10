@@ -102,6 +102,11 @@
             </intent-filter>
         </service>
 
+        <!-- Buttons on the laptop's media notification -->
+        <receiver
+            android:name=".MediaRemote$Buttons"
+            android:exported="false" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

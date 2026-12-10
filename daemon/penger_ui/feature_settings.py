@@ -27,4 +27,11 @@ def groups():
                      "ends. Only what Penger paused is resumed.", "media-pause-off", on_when_present=False)
     calls.add(media)
     rows.append(media)
-    return [battery, calls], rows
+    music = Adw.PreferencesGroup(title="Media", description="Needs “Media remote” on in the phone app.")
+    remote = flag_row("Media remote",
+                      "What plays on the laptop shows on the phone with play, pause, skip and a seek bar. What "
+                      "plays on the phone shows in this desktop's media controls, and the media keys work it.",
+                      "media-remote-off", on_when_present=False)
+    music.add(remote)
+    rows.append(remote)
+    return [battery, calls, music], rows

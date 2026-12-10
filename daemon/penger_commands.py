@@ -55,5 +55,7 @@ COMMANDS = {
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
     "place": place,
     "suspend": suspend,
+    "remote": switch("The media remote (the phone controls the laptop's music, and the laptop the phone's)",
+                     "media-remote-off", False, "remote"),
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
 }

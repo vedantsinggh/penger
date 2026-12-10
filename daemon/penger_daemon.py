@@ -47,6 +47,7 @@ CLI command: penger
   penger timer <20m|1h30m|90s> [label]
                                     set a timer on the phone (one tap on its notification starts it)
   penger media [on|off]             pause music and videos during phone calls (default on)
+  penger remote [on|off]            media remote both ways: control the phone's and the laptop's music (default on)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
 
@@ -178,6 +179,7 @@ PRESENCE = None                              # the running penger_presence.Prese
 FOCUS = None                                 # the running penger_focus.FocusService (phone quiet, DND sync)
 PLACES = None                                # penger_places.Places: Home / Trusted / Public by Wi-Fi network
 LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
+DISCONNECT_HOOKS = []                        # called when the last phone connection closes
 
 
 def autolock_enabled():
@@ -274,6 +276,9 @@ class Hub:
             self._addresses.pop(q, None)
         if FOCUS is not None:
             FOCUS.phone_disconnected()
+        if not self.connected():
+            for hook in DISCONNECT_HOOKS:
+                hook()
 
     def connected(self):
         with self._lock:
@@ -864,6 +869,11 @@ class PhoneNotifications:
 
 
 PHONE_NOTIFICATIONS = PhoneNotifications()
+
+import penger_remote  # noqa: E402
+REMOTE = penger_remote.MediaRemote(CONF, HUB.publish, PhoneNotifications.save_image)  # media remote, both ways
+LOOP_HOOKS.append(REMOTE.loop_hook)
+DISCONNECT_HOOKS.append(REMOTE.phone_disconnected)
 
 import penger_ring  # noqa: E402
 RING = penger_ring.LaptopRing(PHONE_NOTIFICATIONS)  # find my laptop
@@ -1560,6 +1570,7 @@ class Handler(BaseHTTPRequestHandler):
 FEATURE_POSTS = {
     "/v1/battery": BATTERY.phone_report,
     "/v1/laptop/ring": RING.request,
+    **REMOTE.posts(),
 }
 
 

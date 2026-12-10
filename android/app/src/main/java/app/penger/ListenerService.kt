@@ -138,6 +138,7 @@ class ListenerService : Service() {
                     setStatus("Connected to ${pairing.name}")
                     NotesSync.request(applicationContext) // back in reach: catch up on notes
                     if (::batteryWatcher.isInitialized) batteryWatcher.connected()
+                    MediaRemote.connected(applicationContext)
                     Focus.currentForLaptop(applicationContext)?.let { dnd ->
                         scope.launch { PengerClient.post(pairing, "/v1/focus", JSONObject().put("dnd", dnd)) }
                     }
@@ -145,6 +146,7 @@ class ListenerService : Service() {
                 onEvent = { event -> handleEvent(pairing, event) },
             )
             Focus.release(applicationContext) // out of the laptop's reach: never stay quiet on its behalf
+            MediaRemote.disconnected(applicationContext)
             if (!scope.isActive) return
 
             if (outcome.unreachable) {
@@ -184,6 +186,8 @@ class ListenerService : Service() {
                 "timer" -> LaptopMessages.offerTimer(applicationContext, id, value)
                 "battery" -> { BatteryBridge.onLaptop(applicationContext, value); setStatus(ListenerState.status.value) }
                 "focus" -> Focus.onLaptop(applicationContext, value)
+                "media" -> MediaRemote.onLaptop(applicationContext, value)
+                "media-cmd" -> MediaRemote.command(value)
                 "notif-action" -> runCatching {
                     val action = JSONObject(value)
                     NotificationMirrorService.invoke(

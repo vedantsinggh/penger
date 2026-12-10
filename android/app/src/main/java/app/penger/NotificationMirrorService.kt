@@ -36,14 +36,17 @@ class NotificationMirrorService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         instance = this
+        MediaRemote.watchPhone(this) // media sessions are readable only through this listener
     }
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
+        MediaRemote.unwatchPhone()
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        MediaRemote.unwatchPhone()
         scope.cancel()
         super.onDestroy()
     }
