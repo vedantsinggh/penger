@@ -21,6 +21,7 @@ CLI command: penger
                                     show or pick which saved Wi-Fi is the phone's hotspot
   penger datasaver [on|off]         save the phone's data while on its hotspot (default on)
   penger share-internet [on|off]    start a hotspot for the phone when it has no internet (default off)
+  penger dnd-sync [on|off]          keep Do Not Disturb in step on the phone and the laptop (default on)
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -169,6 +170,8 @@ def confirm_incoming():
 PROXIMITY_ON_FLAG = CONF / "proximity-on"   # file present = listen for the phone's beacon (off by default)
 AUTOLOCK_ON_FLAG = CONF / "autolock-on"       # file present = lock when the phone walks away (off by default)
 PRESENCE = None                              # the running penger_presence.Presence, while enabled
+FOCUS = None                                 # the running penger_focus.FocusService (phone quiet, DND sync)
+LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
 
 
 def autolock_enabled():
@@ -255,6 +258,8 @@ class Hub:
             queued, self._pending = self._pending, []
         for event in queued:
             self._deliver(event)
+        if FOCUS is not None:
+            FOCUS.phone_connected()  # the phone starts fresh: tell it whether to be quiet
         return q
 
     def unsubscribe(self, q):
@@ -962,6 +967,11 @@ def watch_notification_actions():
                 "org.freedesktop.Notifications", "org.freedesktop.Notifications", signal,
                 "/org/freedesktop/Notifications", None, Gio.DBusSignalFlags.NONE, handler)
         BATTERY.watch_laptop()  # UPower's signals arrive on this same loop
+        for hook in LOOP_HOOKS:  # other features' signal watchers share this loop instead of a thread each
+            try:
+                hook(context)
+            except Exception as e:
+                print(f"{getattr(hook, '__name__', hook)} failed: {e}", file=sys.stderr, flush=True)
         GLib.MainLoop(context).run()
 
     threading.Thread(target=run, daemon=True, name="notification-actions").start()
@@ -1146,6 +1156,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad request"})
         error = clip_images().from_phone(data)
         self._json(400 if error else 200, {"ok": not error, **({"error": error} if error else {})})
+    def _focus_report(self):
+        """Phone -> laptop: its owner switched Do Not Disturb on or off."""
+        import penger_focus
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= MAX_BODY:
+                raise ValueError("bad length")
+            on = penger_focus.parse_phone_report(self.rfile.read(length))
+        except (ValueError, TypeError):
+            return self._json(400, {"ok": False, "error": "bad request"})
+        if FOCUS is not None:
+            FOCUS.phone_dnd(on)
+        self._json(200, {"ok": True})
 
     def _hide_notification(self):
         """Local app -> service: take a phone notification off the laptop (it stays on the phone)."""
@@ -1405,7 +1428,8 @@ class Handler(BaseHTTPRequestHandler):
                                                 "/v1/notification/dismiss", "/v1/file", "/v1/file/offer",
                                                 "/v1/unlock/register", "/v1/unlock/response",
                                                 "/v1/sms", "/v1/sms/response", "/v1/call",
-                                                "/v1/notifications/hide", "/v1/notes/sync", "/v1/clip/image"):
+                                                "/v1/notifications/hide", "/v1/notes/sync", "/v1/clip/image",
+                                                "/v1/focus"):
             return self._json(404, {"ok": False})
         if not self._authed():
             return self._json(401, {"ok": False, "error": "unauthorized"})
@@ -1429,6 +1453,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._sync_notes()
         if self.path == "/v1/clip/image":
             return self._clip_image()
+        if self.path == "/v1/focus":
+            return self._focus_report()
         if self.path == "/v1/sms":
             return self._sms_request()
         if self.path == "/v1/sms/response":
@@ -1695,8 +1721,19 @@ def presence_supervisor(token):
         time.sleep(5)
 
 
+def start_focus(context):
+    """Phone quiet and Do Not Disturb sync, on the signal loop (see penger_focus)."""
+    global FOCUS
+    import penger_focus
+    service = penger_focus.FocusService(CONF, context, get_desktop(), HUB.publish,
+                                        log=lambda msg: print(f"focus: {msg}", file=sys.stderr, flush=True))
+    service.start()
+    FOCUS = service
+
+
 def serve():
     token = ensure_identity()
+    LOOP_HOOKS.append(start_focus)
     Handler.token = token
     mdns = publish_mdns()  # noqa: F841  (keep the reference alive)
 
@@ -2058,6 +2095,7 @@ def push(kind, value):
 
 
 def main():
+    import penger_commands
     cmd = sys.argv[1] if len(sys.argv) > 1 else "serve"
     if cmd == "send":
         send_to_phone(sys.argv[2:])
@@ -2101,6 +2139,8 @@ def main():
     elif cmd == "share-internet":
         import penger_reverse
         report(penger_reverse.command(CONF, sys.argv[2:]))
+    elif cmd in penger_commands.COMMANDS:  # settings of the newer features: see penger_commands
+        penger_commands.COMMANDS[cmd](sys.argv[2:], report)
     elif cmd == "call":
         call_command("dial", sys.argv[2:])
     elif cmd == "audio":

@@ -105,6 +105,7 @@ class ListenerService : Service() {
     }
 
     override fun onDestroy() {
+        Focus.release(applicationContext)
         if (::beacon.isInitialized) beacon.stop()
         if (::hotspotWatcher.isInitialized) hotspotWatcher.stop()
         if (::offlineBeacon.isInitialized) offlineBeacon.stop()
@@ -137,9 +138,13 @@ class ListenerService : Service() {
                     setStatus("Connected to ${pairing.name}")
                     NotesSync.request(applicationContext) // back in reach: catch up on notes
                     if (::batteryWatcher.isInitialized) batteryWatcher.connected()
+                    Focus.currentForLaptop(applicationContext)?.let { dnd ->
+                        scope.launch { PengerClient.post(pairing, "/v1/focus", JSONObject().put("dnd", dnd)) }
+                    }
                 },
                 onEvent = { event -> handleEvent(pairing, event) },
             )
+            Focus.release(applicationContext) // out of the laptop's reach: never stay quiet on its behalf
             if (!scope.isActive) return
 
             if (outcome.unreachable) {
@@ -178,6 +183,7 @@ class ListenerService : Service() {
                 "notify" -> LaptopMessages.show(applicationContext, id, value)
                 "timer" -> LaptopMessages.offerTimer(applicationContext, id, value)
                 "battery" -> { BatteryBridge.onLaptop(applicationContext, value); setStatus(ListenerState.status.value) }
+                "focus" -> Focus.onLaptop(applicationContext, value)
                 "notif-action" -> runCatching {
                     val action = JSONObject(value)
                     NotificationMirrorService.invoke(

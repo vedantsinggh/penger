@@ -11,6 +11,18 @@ from .detect import detect_session_type
 GSCONNECT_CLIPBOARD = "org.gnome.Shell.Extensions.GSConnect.Clipboard"
 GSCONNECT_CLIPBOARD_PATH = "/org/gnome/Shell/Extensions/GSConnect/Clipboard"
 SENSITIVE_MIMETYPES = ("x-kde-passwordManagerHint",)
+NOTIFICATIONS_SCHEMA = "org.gnome.desktop.notifications"  # show-banners false is GNOME's Do Not Disturb
+
+
+def _notification_settings():
+    """GNOME's notification settings, or None where the schema isn't installed (Gio would abort)."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio
+    source = Gio.SettingsSchemaSource.get_default()
+    if source is None or source.lookup(NOTIFICATIONS_SCHEMA, True) is None:
+        return None
+    return Gio.Settings.new(NOTIFICATIONS_SCHEMA)
 
 
 def _session_bus_call(dest: str, path: str, iface: str, method: str, args=None, reply=None, timeout=2000):
@@ -228,6 +240,37 @@ class GnomeDesktop(DesktopEnvironment):
         thread = threading.Thread(target=run, daemon=True, name="gnome-clipboard-watch")
         thread.start()
         return thread
+
+    def get_dnd(self) -> Optional[bool]:
+        try:
+            settings = _notification_settings()
+            return None if settings is None else not settings.get_boolean("show-banners")
+        except Exception:
+            return None
+
+    def set_dnd(self, on: bool) -> bool:
+        try:
+            settings = _notification_settings()
+            if settings is None:
+                return False
+            settings.set_boolean("show-banners", not on)
+            settings.sync()
+            return True
+        except Exception:
+            return False
+
+    def watch_dnd(self, on_change: Callable[[bool], None]) -> Any:
+        """GSettings "changed" signal: dconf tells us, nothing is polled."""
+        try:
+            settings = _notification_settings()
+        except Exception:
+            return None
+        if settings is None:
+            return None
+        settings.connect("changed::show-banners", lambda s, key: on_change(not s.get_boolean(key)))
+        settings.get_boolean("show-banners")  # GSettings only reports changes to keys it has read
+        self._dnd_watch = settings  # keep it alive, or the signal goes with it
+        return settings
 
     def install_file_manager_integration(self, repo_dir: Path, data_dir: Path) -> List[str]:
         scripts_dir = data_dir / "nautilus" / "scripts"

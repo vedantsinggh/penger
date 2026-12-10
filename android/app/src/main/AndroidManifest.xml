@@ -36,6 +36,8 @@
     </queries>
     <!-- Saving a Wi-Fi network the laptop shared, as a suggestion on Android 10 -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Do Not Disturb with the laptop: only used once the user allows it in Android's settings. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <application
         android:allowBackup="false"

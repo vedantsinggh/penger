@@ -100,6 +100,13 @@ class NotificationMirrorService : NotificationListenerService() {
         }
     }
 
+    /** The phone's Do Not Disturb changed: tell the laptop, unless Penger itself changed it (see Focus). */
+    override fun onInterruptionFilterChanged(interruptionFilter: Int) {
+        val on = Focus.onPhoneChanged(applicationContext, interruptionFilter) ?: return
+        val pairing = Store(applicationContext).load() ?: return
+        scope.launch { PengerClient.post(pairing, "/v1/focus", JSONObject().put("dnd", on)) }
+    }
+
     /** The buttons the app put on this notification (Reply, Mark as read, ...), by position. */
     private fun actionsOf(sbn: StatusBarNotification): JSONArray {
         val list = JSONArray()

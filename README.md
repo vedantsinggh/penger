@@ -36,6 +36,7 @@ away.
 | **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch; the laptop joins the moment it's on. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
 | **Data saver** | On the phone's hotspot, the laptop marks the connection metered and pauses automatic updates, Flatpak update timers and Syncthing, then resumes them when it leaves. The app and tray show the data used. On by default: see [Connectivity](docs/connectivity.md#data-saver-on-the-phones-hotspot). |
 | **Internet for the phone** | When the phone has no internet and the laptop is online through Ethernet or a second Wi-Fi card, the laptop starts a private hotspot and the phone joins it by itself. The password is worked out on each device from the pairing secret, never sent. Off by default: see [Connectivity](docs/connectivity.md#using-the-laptops-internet-on-the-phone). |
+| **Do Not Disturb in step** | Switch on Do Not Disturb on either device and the other goes quiet too. See [Quiet and focus](docs/focus.md). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -168,6 +169,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger hotspot network [<name>\|auto]` | Which saved Wi-Fi is the phone's hotspot (learned by itself) |
 | `penger datasaver [on\|off]` | Save the phone's data while on its hotspot |
 | `penger share-internet [on\|off]` | Start a hotspot for the phone when it has no internet |
+| `penger dnd-sync [on\|off]` | Keep Do Not Disturb in step on both devices |
 
 ---
 

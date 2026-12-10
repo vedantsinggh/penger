@@ -18,6 +18,35 @@ SCREENSAVER_SERVICE = "org.freedesktop.ScreenSaver"
 SCREENSAVER_PATH = "/org/freedesktop/ScreenSaver"
 SCREENSAVER_IFACE = "org.freedesktop.ScreenSaver"
 
+NOTIFICATIONS = "org.freedesktop.Notifications"
+NOTIFICATIONS_PATH = "/org/freedesktop/Notifications"
+# The panel's "Do not disturb" is kept here as [DoNotDisturb] Until=<time>, not in the Inhibited property.
+PLASMA_NOTIFY_RC = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "plasmanotifyrc"
+
+
+def plasma_dnd_until(text: str) -> Optional[float]:
+    """When the panel's Do Not Disturb ends, read from plasmanotifyrc's text, as a Unix time (or None).
+
+    KConfig writes the date either as ISO 8601 or as "year,month,day,hour,minute,second".
+    """
+    import datetime
+    group = None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            group = line
+        elif group == "[DoNotDisturb]" and line.startswith("Until="):
+            raw = line[len("Until="):].strip()
+            try:
+                if "," in raw:
+                    when = datetime.datetime(*[int(float(x)) for x in raw.split(",")[:6]])
+                else:
+                    when = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                return when.timestamp()
+            except (ValueError, TypeError, OverflowError):
+                return None
+    return None
+
 
 def _session_bus_call(dest: str, path: str, iface: str, method: str, args=None, reply=None, timeout=2000):
     import gi
@@ -296,6 +325,92 @@ class KdeDesktop(DesktopEnvironment):
         thread = threading.Thread(target=run, daemon=True, name="kde-clipboard-watch")
         thread.start()
         return thread
+
+    # ---- Do Not Disturb ----
+    # Two things count: an Inhibit() held on the notification server (its Inhibited property, which
+    # is how Penger switches it), and the panel's own "Do not disturb", which is a timer in plasmanotifyrc.
+
+    _dnd_cookie = None
+
+    def _panel_dnd(self) -> bool:
+        import time
+        try:
+            until = plasma_dnd_until(PLASMA_NOTIFY_RC.read_text())
+        except OSError:
+            return False
+        return until is not None and until > time.time()
+
+    def get_dnd(self) -> Optional[bool]:
+        try:
+            inhibited = _session_bus_call(
+                NOTIFICATIONS, NOTIFICATIONS_PATH, "org.freedesktop.DBus.Properties", "Get",
+                args=("(ss)", (NOTIFICATIONS, "Inhibited")), reply="(v)").unpack()[0]
+        except Exception:
+            return None  # a notification server without inhibition
+        return bool(inhibited) or self._panel_dnd()
+
+    def set_dnd(self, on: bool) -> bool:
+        """Holds or releases an inhibition. Plasma drops it by itself if this process goes away."""
+        try:
+            if on and self._dnd_cookie is None:
+                # Plasma ties the inhibition to our bus connection, and GIO closes the shared
+                # connection once nobody references it: hold on to it while we hold the cookie.
+                import gi
+                gi.require_version("Gio", "2.0")
+                from gi.repository import Gio
+                self._dnd_bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+                self._dnd_cookie = _session_bus_call(
+                    NOTIFICATIONS, NOTIFICATIONS_PATH, NOTIFICATIONS, "Inhibit",
+                    args=("(ssa{sv})", ("penger", "Your phone is in Do Not Disturb", {})), reply="(u)").unpack()[0]
+            elif not on and self._dnd_cookie is not None:
+                cookie, self._dnd_cookie = self._dnd_cookie, None
+                _session_bus_call(NOTIFICATIONS, NOTIFICATIONS_PATH, NOTIFICATIONS, "UnInhibit", args=("(u)", (cookie,)))
+            else:
+                return False
+            return True
+        except Exception:
+            return False
+
+    def watch_dnd(self, on_change: Callable[[bool], None]) -> Any:
+        """The Inhibited property's change signal, a file monitor on plasmanotifyrc, and one timer for
+        the moment the panel's Do Not Disturb runs out. Nothing is polled."""
+        try:
+            import gi
+            gi.require_version("Gio", "2.0")
+            from gi.repository import Gio, GLib
+        except ImportError:
+            return None
+        import time
+        state = {"timer": 0}
+
+        def report(*_):
+            if state["timer"]:
+                GLib.source_remove(state["timer"])
+                state["timer"] = 0
+            try:
+                until = plasma_dnd_until(PLASMA_NOTIFY_RC.read_text())
+            except OSError:
+                until = None
+            if until is not None and until > time.time():  # wake once, when it runs out
+                state["timer"] = GLib.timeout_add_seconds(int(min(until - time.time(), 86400)) + 1, report)
+            on = self.get_dnd()
+            if on is not None:
+                on_change(on)
+            return False
+
+        def properties_changed(_bus, _sender, _path, _iface, _signal, params):
+            _name, changed, _invalidated = params.unpack()
+            if "Inhibited" in changed:
+                report()
+
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.signal_subscribe(NOTIFICATIONS, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                             NOTIFICATIONS_PATH, NOTIFICATIONS, Gio.DBusSignalFlags.NONE, properties_changed)
+        monitor = Gio.File.new_for_path(str(PLASMA_NOTIFY_RC)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        monitor.connect("changed", lambda *_: report())
+        report()  # arm the expiry timer if the panel's Do Not Disturb is on right now
+        self._dnd_watch = (bus, monitor)  # keep both alive: a dropped connection loses its subscriptions
+        return monitor
 
     # ---- File Manager Integration ----
 

@@ -1,0 +1,41 @@
+# Quiet and focus: Do Not Disturb, desk mode and meetings
+
+Penger can keep your phone quiet while you work at the laptop, and keep Do Not Disturb the same
+on both devices.
+
+## Setting it up
+
+On the phone, open Penger and find **Do Not Disturb with the laptop**. Tap **Allow Do Not Disturb
+access** and switch Penger on in the Android screen that opens. That's all: once access is allowed,
+the phone's switches in that card are on. Without it, nothing in this page touches the phone.
+
+Allowing access is the deliberate step, which is why the switches don't need a second one. Penger
+never leaves the phone different from how it found it (see below), and you can turn each switch off.
+
+Reporting the phone's own Do Not Disturb to the laptop also needs notification access, the same
+one **Mirror notifications** uses.
+
+## While Penger keeps the phone quiet
+
+- Calls from your **starred contacts**, **alarms** and media still come through.
+- Notifications still reach the laptop (with **Mirror notifications** on), so you see them there.
+- When the last reason goes away, the phone gets back **exactly** what it had before: the same Do
+  Not Disturb mode and the same list of who may break through. If you changed Do Not Disturb
+  yourself in the meantime, your choice stays.
+- If the phone loses its connection to the laptop, it stops being quiet on the laptop's behalf.
+
+## Do Not Disturb in step
+
+On by default. Switch it on the laptop in **Settings → Quiet and focus**, or `penger dnd-sync on|off`.
+
+| You switch on Do Not Disturb… | Then… |
+|---|---|
+| on the phone | the laptop stops showing banners until you switch it off on the phone |
+| on the laptop | the phone goes quiet until you switch it off on the laptop |
+
+On **GNOME** this is the **Do Not Disturb** switch in the notification list (the `show-banners`
+setting). On **KDE Plasma** it is the panel's **Do not disturb**; Penger itself uses the
+notification server's standard inhibition, which Plasma shows the same way.
+
+Each device only passes on changes a person made. A change Penger made is recognised when it
+comes back and isn't sent again, so the two never bounce it back and forth.

@@ -146,6 +146,23 @@ class DesktopEnvironment:
 
         return clear
 
+    # ---- Do Not Disturb ----
+    # The defaults say "not supported", so a desktop without a Do Not Disturb switch simply
+    # takes no part in syncing it with the phone.
+
+    def get_dnd(self) -> Optional[bool]:
+        """True while the desktop holds back notification banners, or None if unknown/unsupported."""
+        return None
+
+    def set_dnd(self, on: bool) -> bool:
+        """Switches the desktop's Do Not Disturb. Returns True if it was changed."""
+        return False
+
+    def watch_dnd(self, on_change: Callable[[bool], None]) -> Any:
+        """Calls on_change(on) whenever Do Not Disturb changes. Must be called from the thread
+        whose GLib main context will deliver the signals. Returns a handle to keep, or None."""
+        return None
+
     # ---- File Manager Integration ----
 
     def install_file_manager_integration(self, repo_dir: Path, data_dir: Path) -> List[str]:

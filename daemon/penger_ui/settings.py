@@ -146,7 +146,10 @@ class SettingsPage(Page):
 
         from .feature_settings import groups
         feature_groups, self._feature_rows = groups()
-        for group in (phone, proximity, internet, *feature_groups, system):
+        from .focus_settings import FocusSettings
+        self._focus = FocusSettings(self)
+
+        for group in (phone, proximity, self._focus.group, internet, *feature_groups, system):
             page.add(group)
         self.widget = page
 
@@ -175,6 +178,7 @@ class SettingsPage(Page):
             row.refresh()
         self._refresh_unlock()
         self._internet.shown()
+        self._focus.shown()
         self._tray.handler_block(self._tray_handler)
         self._tray.set_active(AUTOSTART.exists() or tray_running())
         self._tray.handler_unblock(self._tray_handler)
