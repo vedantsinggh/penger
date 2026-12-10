@@ -75,6 +75,18 @@
             </intent-filter>
         </service>
 
+        <!-- Quick Settings tile: ring the laptop (find my laptop) -->
+        <service
+            android:name=".RingLaptopTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_penger"
+            android:label="Ring laptop"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

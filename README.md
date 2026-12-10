@@ -29,6 +29,7 @@ away.
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. Music and videos playing on the laptop pause while the phone rings and resume when the call ends. |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
 | **Find my phone** | Ring the phone at full volume, even on silent. |
+| **Find my laptop** | Ring the laptop from the phone app or its **Ring laptop** Quick Settings tile. It plays a loud alarm with the volume turned up for up to a minute; stop it from its notification or from the phone. |
 | **Battery** | Each device shows the other's battery: the app's sidebar and the tray on the laptop, the app and the Penger notification on the phone. The laptop tells you when the phone drops to 15% so you can plug it in, and the phone tells you when the laptop does. An optional reminder to unplug the phone at 80% helps its battery last. |
 | **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
 

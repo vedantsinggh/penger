@@ -819,6 +819,9 @@ class PhoneNotifications:
 
 PHONE_NOTIFICATIONS = PhoneNotifications()
 
+import penger_ring  # noqa: E402
+RING = penger_ring.LaptopRing(PHONE_NOTIFICATIONS)  # find my laptop
+
 
 class CallNotice:
     """The desktop notification for the phone's current call: Answer / Decline while it rings, Hang up during it.
@@ -898,13 +901,14 @@ def watch_notification_actions():
         def on_signal(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, button_id = params.unpack()
             if not (OFFERS.action_invoked(desktop_id, button_id) or PROMPTS.action_invoked(desktop_id, button_id)
-                    or CALLS.action_invoked(desktop_id, button_id)):
+                    or CALLS.action_invoked(desktop_id, button_id) or RING.action_invoked(desktop_id, button_id)):
                 PHONE_NOTIFICATIONS.action_invoked(desktop_id, button_id)  # a mirrored phone notification
 
         def on_closed(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, reason = params.unpack()
             OFFERS.closed(desktop_id, reason)
             PROMPTS.closed(desktop_id, reason)
+            RING.closed(desktop_id, reason)
 
         def on_token(_bus, _sender, _path, _iface, _signal, params):
             desktop_id, token = params.unpack()  # arrives just before ActionInvoked for the same click
@@ -1424,6 +1428,7 @@ class Handler(BaseHTTPRequestHandler):
 # Phone -> laptop endpoints whose logic lives in a feature module: path -> handler(msg) -> reply dict.
 FEATURE_POSTS = {
     "/v1/battery": BATTERY.phone_report,
+    "/v1/laptop/ring": RING.request,
 }
 
 
