@@ -1239,6 +1239,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad request"})
         if state != "error":
             MEDIA.on_call_async(state)  # pause music for the call, even when the call itself isn't shown
+            MOMENTS.emit("call", state=state, number=number, name=name)  # walk and talk, welcome back
         if CALLS_OFF_FLAG.exists():
             return self._json(200, {"ok": True, "shown": False})
         try:

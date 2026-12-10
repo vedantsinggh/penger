@@ -29,3 +29,22 @@ with **Lock it now** and **It was me**.
 The lock and unlock rules themselves don't change: this only watches.
 
 On by default. Laptop: **Settings → When you come and go**, or `penger was-that-you on|off`.
+
+## Walk and talk
+
+A call comes in and you take it through the laptop. Halfway through you need to get up and fetch
+something from the next room, so you just walk. Once the phone is clearly away from the laptop, the
+call moves to the phone's earpiece. Sit down again and it comes back to the laptop.
+
+- It needs call audio on the laptop: the phone paired with the laptop over Bluetooth (see
+  `penger audio`), and **Calls on the laptop** on in the phone app so the laptop knows a call is on.
+- "Away" is the same test auto-lock uses, so it takes about as long: usually half a minute to a
+  minute after you leave, by which time you are out of the room. It doesn't happen while you are
+  typing on the laptop, and a short dip in the signal doesn't count.
+- The laptop simply lets go of the phone's hands-free connection, and Android moves the call to the
+  earpiece by itself. Coming back, it reconnects hands-free and Android moves the call over.
+- With **Bring the call back when I return** off, the call stays on the phone; hands-free is
+  reconnected after the call, so the next call can be heard on the laptop again.
+
+Nothing runs between calls. On by default. Laptop: **Settings → When you come and go**, or
+`penger walk-talk on|off` and `penger walk-talk-return on|off`.

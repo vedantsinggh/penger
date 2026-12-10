@@ -104,6 +104,7 @@ class Moments:
 def start(moments, context, conf, publish, notify_call, connected, desktop, open_app,
           log=lambda msg: print(msg, file=sys.stderr, flush=True)):
     """Attach the features that follow the moments. Called once, on the service's signal loop."""
+    import penger_walktalk
     import penger_wasthatyou
     try:
         moments.locked = bool(desktop.is_screen_locked())
@@ -113,5 +114,7 @@ def start(moments, context, conf, publish, notify_call, connected, desktop, open
     features = {
         "was_that_you": penger_wasthatyou.WasThatYou(
             conf, moments, publish, lock=desktop.lock_screen, log=lambda m: log(f"was that you: {m}")),
+        "walk_talk": penger_walktalk.WalkTalk(
+            conf, moments, idle_seconds=desktop.idle_seconds, log=lambda m: log(f"walk and talk: {m}")),
     }
     return features

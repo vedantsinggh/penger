@@ -66,4 +66,7 @@ COMMANDS = {
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
     "was-that-you": switch("Asking on the phone when the laptop is unlocked while you're away", "was-that-you-off",
                            False, "was-that-you"),
+    "walk-talk": switch("Moving a call back to the phone when you walk away", "walk-talk-off", False, "walk-talk"),
+    "walk-talk-return": switch("Bringing the call back to the laptop when you return", "walk-talk-return-off",
+                               False, "walk-talk-return"),
 }
