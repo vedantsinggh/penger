@@ -44,8 +44,8 @@ class TestLaptopRing(unittest.TestCase):
         with patch.object(penger_ring, "player_command", return_value=["sleep", "5"]):
             self.assertTrue(ring.start())
             self.assertFalse(ring.start())  # already ringing
-            self.assertTrue(wait_until(lambda: self.notes._call.called))
-            self.assertTrue(ring.action_invoked(41, "stop"))
+            # the id is stored only after Notify returns, a moment after _call is first called
+            self.assertTrue(wait_until(lambda: ring.action_invoked(41, "stop")))
             self.assertTrue(wait_until(lambda: not ring.ringing()))
         self.assertEqual(self.volume.calls, ["boost", "restore"])
         self.assertEqual(self.notes._call.call_args_list[-1].args[0], "CloseNotification")
