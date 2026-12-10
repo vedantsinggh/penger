@@ -1,11 +1,17 @@
-"""Lightweight StatusNotifierItem system tray indicator for penger.
+"""Penger's tray icon (StatusNotifierItem): the phone's status and quick actions, one click away.
 
-Compatible with both KDE Plasma (native StatusNotifierWatcher) and GNOME (via AppIndicator extension).
-Exposes connection status, quick actions, settings launcher, and presence diagnostics.
+Works on KDE Plasma natively and on GNOME with the AppIndicator extension. Shown with
+`penger tray`, or at every login when "Show tray icon" is on in the app's Settings.
+
+The menu shows whether the phone is connected, sends or fetches the clipboard, rings the phone,
+opens any page of the app, and switches the settings you change most. The switches are the same
+flag files the service and the app use, so all three always agree.
 """
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import gi
@@ -14,11 +20,21 @@ gi.require_version("Gio", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "penger"
 REPO = Path(__file__).resolve().parent.parent
 BUS_NAME = "app.penger.Tray"  # owning it keeps a second tray icon from appearing
-QUIT_ID = 12
+QUIT_ID = 12                  # the app's Settings hides the tray by "clicking" this item
+POLL_SECONDS = 5
+RING_SECONDS = 60             # the phone stops by itself after a minute
+
+# id, label, flag file, whether the file's presence means ON
+TOGGLES = [
+    (15, "Share What I Copy", "clipboard-sync-off", False),
+    (16, "Lock When Phone Walks Away", "autolock-on", True),
+    (17, "Ask Before Accepting Files", "confirm-incoming-off", False),
+]
+PAGES = [(8, "Texts", "texts"), (9, "Notifications", "notifications"), (10, "Notes", "notes"),
+         (11, "Files", "files"), (13, "Calls", "calls")]
 
 SNI_XML = """<node>
   <interface name="org.kde.StatusNotifierItem">
@@ -30,37 +46,28 @@ SNI_XML = """<node>
     <property name="OverlayIconName" type="s" access="read"/>
     <property name="AttentionIconName" type="s" access="read"/>
     <property name="AttentionMovieName" type="s" access="read"/>
+    <property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
     <property name="ItemIsMenu" type="b" access="read"/>
     <property name="Menu" type="o" access="read"/>
-    <method name="ContextMenu">
-      <arg type="i" name="x" direction="in"/>
-      <arg type="i" name="y" direction="in"/>
-    </method>
-    <method name="Activate">
-      <arg type="i" name="x" direction="in"/>
-      <arg type="i" name="y" direction="in"/>
-    </method>
-    <method name="SecondaryActivate">
-      <arg type="i" name="x" direction="in"/>
-      <arg type="i" name="y" direction="in"/>
-    </method>
-    <method name="Scroll">
-      <arg type="i" name="delta" direction="in"/>
-      <arg type="s" name="orientation" direction="in"/>
-    </method>
+    <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
     <signal name="NewTitle"/>
     <signal name="NewIcon"/>
     <signal name="NewAttentionIcon"/>
     <signal name="NewOverlayIcon"/>
     <signal name="NewToolTip"/>
-    <signal name="NewStatus">
-      <arg type="s" name="status"/>
-    </signal>
+    <signal name="NewStatus"><arg type="s" name="status"/></signal>
   </interface>
 </node>"""
 
 DBUSMENU_XML = """<node>
   <interface name="com.canonical.dbusmenu">
+    <property name="Version" type="u" access="read"/>
+    <property name="TextDirection" type="s" access="read"/>
+    <property name="Status" type="s" access="read"/>
+    <property name="IconThemePath" type="as" access="read"/>
     <method name="GetLayout">
       <arg type="i" name="parentId" direction="in"/>
       <arg type="i" name="recursionDepth" direction="in"/>
@@ -84,50 +91,173 @@ DBUSMENU_XML = """<node>
       <arg type="v" name="data" direction="in"/>
       <arg type="u" name="timestamp" direction="in"/>
     </method>
+    <method name="EventGroup">
+      <arg type="a(isvu)" name="events" direction="in"/>
+      <arg type="ai" name="idErrors" direction="out"/>
+    </method>
+    <method name="AboutToShow">
+      <arg type="i" name="id" direction="in"/>
+      <arg type="b" name="needUpdate" direction="out"/>
+    </method>
+    <method name="AboutToShowGroup">
+      <arg type="ai" name="ids" direction="in"/>
+      <arg type="ai" name="updatesNeeded" direction="out"/>
+      <arg type="ai" name="idErrors" direction="out"/>
+    </method>
     <signal name="LayoutUpdated">
       <arg type="u" name="revision"/>
       <arg type="i" name="parent"/>
+    </signal>
+    <signal name="ItemsPropertiesUpdated">
+      <arg type="a(ia{sv})" name="updatedProps"/>
+      <arg type="a(ias)" name="removedProps"/>
     </signal>
   </interface>
 </node>"""
 
 
 class PengerTray:
-    def __init__(self):
-        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-        self.menu_items = [
-            (1, "Open Penger", True, lambda: self._app()),
-            (2, "---", False, None),
-            (3, "Texts", True, lambda: self._app("texts")),
-            (4, "Send Files…", True, lambda: self._app("files")),
-            (5, "Send Clipboard to Phone", True, lambda: self._cli("send")),
-            (6, "Get Phone's Clipboard", True, lambda: self._cli("pull")),
-            (7, "Ring My Phone", True, lambda: self._cli("ring")),
-            (8, "---", False, None),
-            (9, "Pair a Phone…", True, lambda: self._app("pair")),
-            (10, "Settings", True, lambda: self._app("settings")),
-            (11, "---", False, None),
-            (QUIT_ID, "Hide Tray Icon", True, self._quit),
+    def __init__(self, bus="session"):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION) if bus == "session" else bus
+        self.status = None            # the service's /v1/status, or None while it isn't running
+        self._ringing_until = 0.0
+        self.revision = 1
+        self._signature = self._layout_signature()
+        self.loop = None
+
+    # ---- the menu as data ---------------------------------------------------------------
+    def status_text(self):
+        s = self.status
+        if s is None:
+            return "Penger service isn't running"
+        if s.get("phone_connected"):
+            return f"Phone connected ({s.get('phone_address')})" if s.get("phone_address") else "Phone connected"
+        return "Phone not connected" if s.get("paired") else "No phone paired"
+
+    def ringing(self):
+        return time.monotonic() < self._ringing_until
+
+    def items(self):
+        """The menu, top to bottom: {"id", "label", "kind", "enabled", "checked"}."""
+        running = self.status is not None
+        connected = bool(running and self.status.get("phone_connected"))
+
+        def item(id_, label, kind="action", enabled=True, checked=None):
+            return {"id": id_, "label": label, "kind": kind, "enabled": enabled, "checked": checked}
+
+        sep = iter(range(100, 200))
+        menu = [
+            item(1, self.status_text(), kind="label", enabled=False),
+            item(2, "Open Penger"),
+            item(next(sep), "", kind="separator"),
+            item(4, "Send Clipboard to Phone", enabled=running),
+            item(5, "Get Phone's Clipboard", enabled=running),
+            item(6, "Stop Ringing" if self.ringing() else "Ring My Phone", enabled=connected),
+            item(next(sep), "", kind="separator"),
+            *[item(id_, label) for id_, label, _page in PAGES],
+            item(next(sep), "", kind="separator"),
+            *[item(id_, label, kind="toggle", checked=(CONF / flag).exists() == on_when_present)
+              for id_, label, flag, on_when_present in TOGGLES],
+            item(next(sep), "", kind="separator"),
+            item(19, "Pair a Phone…"),
+            item(20, "Settings…"),
+            item(next(sep), "", kind="separator"),
+            item(QUIT_ID, "Hide Tray Icon"),
         ]
+        return menu
+
+    def _layout_signature(self):
+        return tuple((i["id"], i["label"], i["enabled"], i["checked"]) for i in self.items())
+
+    def _changed(self):
+        """Tell the panel to re-read the menu, if anything in it differs."""
+        signature = self._layout_signature()
+        if signature == self._signature:
+            return
+        self._signature = signature
+        self.revision += 1
+        if self.bus is not None and self.loop is not None:
+            self.bus.emit_signal(None, "/MenuBar", "com.canonical.dbusmenu", "LayoutUpdated",
+                                 GLib.Variant("(ui)", (self.revision, 0)))
+            self.bus.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", "NewToolTip", None)
+
+    def set_status(self, status):
+        self.status = status
+        self._changed()
+
+    # ---- what the items do ------------------------------------------------------------
+    def activate(self, item_id):
+        if item_id == 2:
+            self._app()
+        elif item_id == 4:
+            self._cli("send")
+        elif item_id == 5:
+            self._cli("pull")
+        elif item_id == 6:
+            if self.ringing():
+                self._ringing_until = 0.0
+                self._cli("ring", "stop")
+            else:
+                self._ringing_until = time.monotonic() + RING_SECONDS
+                self._cli("ring")
+                if self.loop is not None:
+                    GLib.timeout_add_seconds(RING_SECONDS + 1, lambda: self._changed() or False)
+        elif item_id == 19:
+            self._app("pair")
+        elif item_id == 20:
+            self._app("settings")
+        elif item_id == QUIT_ID:
+            self._quit()
+        else:
+            page = next((p for i, _l, p in PAGES if i == item_id), None)
+            toggle = next((t for t in TOGGLES if t[0] == item_id), None)
+            if page:
+                self._app(page)
+            elif toggle:
+                _id, _label, flag, on_when_present = toggle
+                currently_on = (CONF / flag).exists() == on_when_present
+                CONF.mkdir(parents=True, exist_ok=True)
+                if (not currently_on) == on_when_present:
+                    (CONF / flag).touch()
+                else:
+                    (CONF / flag).unlink(missing_ok=True)
+        self._changed()
 
     def _app(self, page=None):
         subprocess.Popen([sys.executable, "-I", str(REPO / "daemon" / "penger_app.py"), *([page] if page else [])],
                          stdin=subprocess.DEVNULL, start_new_session=True)
 
-    def _cli(self, command):
-        subprocess.Popen([str(REPO / "bin" / "penger"), command], stdin=subprocess.DEVNULL, start_new_session=True)
+    def _cli(self, *args):
+        # not from a terminal, so the command reports through a desktop notification
+        subprocess.Popen([str(REPO / "bin" / "penger"), *args], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, start_new_session=True)
 
     def _quit(self):
-        if hasattr(self, "loop"):
+        if self.loop is not None:
             self.loop.quit()
 
+    # ---- live status ------------------------------------------------------------------
+    def _poll(self):
+        def work():
+            try:
+                sys.path.insert(0, str(REPO / "daemon"))
+                from penger_ui import client
+                status = client.status()
+            except Exception:  # the service isn't running (or not yet)
+                status = None
+            GLib.idle_add(lambda: self.set_status(status) or False)
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    # ---- D-Bus: StatusNotifierItem ----------------------------------------------------
     def _sni_method_call(self, _conn, _sender, _path, _iface, method, _params, invocation):
         if method == "Activate":
             self._app()
         invocation.return_value(None)
 
     def _sni_get_property(self, _conn, _sender, _path, _iface, prop):
-        props = {
+        return {
             "Category": GLib.Variant("s", "ApplicationStatus"),
             "Id": GLib.Variant("s", "penger"),
             "Title": GLib.Variant("s", "Penger"),
@@ -136,39 +266,59 @@ class PengerTray:
             "OverlayIconName": GLib.Variant("s", ""),
             "AttentionIconName": GLib.Variant("s", ""),
             "AttentionMovieName": GLib.Variant("s", ""),
+            "ToolTip": GLib.Variant("(sa(iiay)ss)", ("phone-symbolic", [], "Penger", self.status_text())),
             "ItemIsMenu": GLib.Variant("b", True),
             "Menu": GLib.Variant("o", "/MenuBar"),
-        }
-        return props.get(prop)
+        }.get(prop)
 
-    def _dbusmenu_method_call(self, _conn, _sender, _path, _iface, method, params, invocation):
+    # ---- D-Bus: com.canonical.dbusmenu ------------------------------------------------
+    @staticmethod
+    def _props(item):
+        if item["kind"] == "separator":
+            return {"type": GLib.Variant("s", "separator"), "visible": GLib.Variant("b", True)}
+        props = {"label": GLib.Variant("s", item["label"].replace("_", "__")),  # "_" marks a mnemonic
+                 "enabled": GLib.Variant("b", item["enabled"]), "visible": GLib.Variant("b", True)}
+        if item["kind"] == "toggle":
+            props["toggle-type"] = GLib.Variant("s", "checkmark")
+            props["toggle-state"] = GLib.Variant("i", 1 if item["checked"] else 0)
+        return props
+
+    def _menu_method_call(self, _conn, _sender, _path, _iface, method, params, invocation):
+        items = self.items()
         if method == "GetLayout":
-            children = []
-            for item_id, label, enabled, _ in self.menu_items:
-                props = {
-                    "label": GLib.Variant("s", label),
-                    "enabled": GLib.Variant("b", enabled),
-                    "visible": GLib.Variant("b", True),
-                }
-                if label == "---":
-                    props["type"] = GLib.Variant("s", "separator")
-                children.append(GLib.Variant("(ia{sv}av)", (item_id, props, [])))
-
-            root_props = {"children-display": GLib.Variant("s", "submenu")}
-            layout = GLib.Variant("(ia{sv}av)", (0, root_props, children))
-            invocation.return_value(GLib.Variant("(u(ia{sv}av))", (1, layout)))
-        elif method == "Event":
-            item_id, event_type, _data, _time = params.unpack()
-            if event_type == "clicked":
-                for mid, _, _, handler in self.menu_items:
-                    if mid == item_id and handler:
-                        handler()
-                        break
-            invocation.return_value(None)
+            children = [GLib.Variant("(ia{sv}av)", (i["id"], self._props(i), [])) for i in items]
+            root = (0, {"children-display": GLib.Variant("s", "submenu")}, children)
+            invocation.return_value(GLib.Variant("(u(ia{sv}av))", (self.revision, root)))
         elif method == "GetGroupProperties":
-            invocation.return_value(GLib.Variant("(a(ia{sv}))", ([])))
+            ids = set(params.unpack()[0])
+            found = [(i["id"], self._props(i)) for i in items if not ids or i["id"] in ids]
+            invocation.return_value(GLib.Variant("(a(ia{sv}))", (found,)))
         elif method == "GetProperty":
-            invocation.return_value(GLib.Variant("(v)", (GLib.Variant("s", ""),)))
+            item_id, name = params.unpack()
+            item = next((i for i in items if i["id"] == item_id), None)
+            value = self._props(item).get(name) if item else None
+            invocation.return_value(GLib.Variant("(v)", (value or GLib.Variant("s", ""),)))
+        elif method == "Event":
+            item_id, event, _data, _time = params.unpack()
+            if event == "clicked":
+                GLib.idle_add(lambda: self.activate(item_id) or False)
+            invocation.return_value(None)
+        elif method == "EventGroup":
+            for item_id, event, _data, _time in params.unpack()[0]:
+                if event == "clicked":
+                    GLib.idle_add(lambda i=item_id: self.activate(i) or False)
+            invocation.return_value(GLib.Variant("(ai)", ([],)))
+        elif method == "AboutToShow":
+            before = self.revision
+            self._changed()  # the switches may have been changed in the app or with the CLI
+            invocation.return_value(GLib.Variant("(b)", (self.revision != before,)))
+        elif method == "AboutToShowGroup":
+            self._changed()
+            invocation.return_value(GLib.Variant("(aiai)", ([], [])))
+
+    def _menu_get_property(self, _conn, _sender, _path, _iface, prop):
+        return {"Version": GLib.Variant("u", 3), "TextDirection": GLib.Variant("s", "ltr"),
+                "Status": GLib.Variant("s", "normal"), "IconThemePath": GLib.Variant("as", [])}.get(prop)
 
     def run(self):
         owned = self.bus.call_sync(
@@ -177,29 +327,19 @@ class PengerTray:
             Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
         if owned != 1:  # 1 = PRIMARY_OWNER: another tray icon is already showing
             return
-        sni_node = Gio.DBusNodeInfo.new_for_xml(SNI_XML).interfaces[0]
-        dbusmenu_node = Gio.DBusNodeInfo.new_for_xml(DBUSMENU_XML).interfaces[0]
-
-        self.bus.register_object(
-            "/StatusNotifierItem", sni_node,
-            self._sni_method_call, self._sni_get_property, None
-        )
-        self.bus.register_object(
-            "/MenuBar", dbusmenu_node,
-            self._dbusmenu_method_call, None, None
-        )
-
+        self.bus.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(SNI_XML).interfaces[0],
+                                 self._sni_method_call, self._sni_get_property, None)
+        self.bus.register_object("/MenuBar", Gio.DBusNodeInfo.new_for_xml(DBUSMENU_XML).interfaces[0],
+                                 self._menu_method_call, self._menu_get_property, None)
         try:
-            self.bus.call_sync(
-                "org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
-                "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem",
-                GLib.Variant("(s)", ("/StatusNotifierItem",)), None,
-                Gio.DBusCallFlags.NONE, 2000, None
-            )
-        except Exception as e:
-            print(f"penger tray: StatusNotifierWatcher registration note: {e}", file=sys.stderr)
-
+            self.bus.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+                               "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem",
+                               GLib.Variant("(s)", (BUS_NAME,)), None, Gio.DBusCallFlags.NONE, 2000, None)
+        except GLib.Error as e:
+            print(f"penger tray: no panel to show the icon in ({e.message})", file=sys.stderr)
         self.loop = GLib.MainLoop()
+        self._poll()
+        GLib.timeout_add_seconds(POLL_SECONDS, self._poll)
         self.loop.run()
 
 

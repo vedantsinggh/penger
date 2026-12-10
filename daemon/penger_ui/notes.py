@@ -42,7 +42,7 @@ class NotesPage(Page):
         # ---- left: the list --------------------------------------------------------------
         new_note = Gtk.Button(icon_name="document-new-symbolic", tooltip_text="New note")
         new_note.connect("clicked", lambda _b: self._create("note"))
-        new_list = Gtk.Button(icon_name="checkbox-checked-symbolic", tooltip_text="New to-do list")
+        new_list = Gtk.Button(icon_name="view-list-symbolic", tooltip_text="New to-do list")
         new_list.connect("clicked", lambda _b: self._create("todo"))
         folder = Gtk.Button(icon_name="folder-open-symbolic", tooltip_text="Open the notes folder")
         folder.connect("clicked", self._open_folder)
@@ -156,7 +156,7 @@ class NotesPage(Page):
                 self._load_editor(fresh)  # changed elsewhere while open and not being edited here
 
     def _row(self, note):
-        icon = Gtk.Image(icon_name="checkbox-checked-symbolic" if note["kind"] == "todo" else "text-x-generic-symbolic")
+        icon = Gtk.Image(icon_name="view-list-symbolic" if note["kind"] == "todo" else "text-x-generic-symbolic")
         name = Gtk.Label(label=note["title"], xalign=0, ellipsize=Pango.EllipsizeMode.END)
         line = Gtk.Label(label=preview(note), xalign=0, ellipsize=Pango.EllipsizeMode.END,
                          css_classes=["caption", "dim-label"])
