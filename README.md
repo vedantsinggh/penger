@@ -55,6 +55,7 @@ away.
 | **Browser extension** | **Send tab to phone**, **Send all tabs** and right-click **Send link / selection to phone** in Firefox and Chrome-family browsers, plus a list of the links the phone sent here lately. The extension has no network access; a small helper the browser starts on demand talks to Penger. See [Browser extension](docs/browser.md). |
 | **Continue on phone** | Walk away from the laptop and the phone offers the page you had open, or the video you were watching where you left it (a YouTube link with the time). Asked once, when you leave. Off by default: see [Browser extension](docs/browser.md#continue-on-phone-when-you-walk-away). |
 | **Phone files** | Browse a folder you share from the phone as **Phone** in Files or Dolphin, over the existing connection; the phone never listens on the network. Read-only unless you allow changes on both sides. Off by default: see [Phone files](docs/phone-files.md). |
+| **Laptop left behind** | Walk away from the laptop anywhere but Home and the phone says so. The laptop sends a small beacon; the phone's Bluetooth chip watches for it without waking the phone. Off by default: see [Around you](docs/around-you.md). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -212,6 +213,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger hooks [content [on\|off]]` | List your hook scripts; let them see message text (off by default). See [Hooks](docs/hooks.md) |
 | `penger handoff [on\|off]` | Offer what you were reading or watching on the phone when you walk away (off by default). See [Browser extension](docs/browser.md#continue-on-phone-when-you-walk-away) |
 | `penger phone-files [on\|off\|write on\|off\|open\|close]` | Browse the phone's shared folder in the file manager (off by default; changes off too). See [Phone files](docs/phone-files.md) |
+| `penger left-behind [on\|off]` | Warn on the phone when you leave the laptop behind, away from Home (off by default). See [Around you](docs/around-you.md) |
 
 ---
 

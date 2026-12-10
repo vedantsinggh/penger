@@ -158,6 +158,9 @@ class SettingsPage(Page):
         from .browser_settings import groups as browser_groups  # handoff, phone files
         more_groups, more_rows = browser_groups()
         feature_groups, self._feature_rows = [*feature_groups, *more_groups], [*self._feature_rows, *more_rows]
+        from .around_settings import groups as around_groups  # left behind, last seen, time zone, call notes...
+        more_groups, more_rows = around_groups()
+        feature_groups, self._feature_rows = [*feature_groups, *more_groups], [*self._feature_rows, *more_rows]
         from .focus_settings import FocusSettings
         self._focus = FocusSettings(self)
 

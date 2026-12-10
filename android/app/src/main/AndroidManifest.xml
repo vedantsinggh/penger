@@ -154,6 +154,11 @@
             android:name=".WasThatYouReceiver"
             android:exported="false" />
 
+        <!-- "Laptop left behind": woken by Android's background Bluetooth scan when the laptop's beacon comes or goes -->
+        <receiver
+            android:name=".LeftBehindReceiver"
+            android:exported="false" />
+
         <!-- Opened from a notification button: reads the clipboard while focused, then closes -->
         <activity
             android:name=".ClipboardSendActivity"

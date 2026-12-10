@@ -76,9 +76,11 @@ def remember(conf, uuid):
 class Advertiser:
     """Broadcasts the laptop's beacon through BlueZ while set_wanted(True). Runs on the caller's GLib context."""
 
-    def __init__(self, token, ctx):
+    def __init__(self, token, ctx, role=presence.ROLE_LAPTOP, path=ADVERT_PATH, interval_ms=(100, 150)):
+        """role, path and interval let another feature broadcast its own beacon beside this one."""
         self._key = presence.beacon_key(token)
         self._ctx = ctx
+        self._role, self._path, self._interval = role, path, interval_ms
         self._wanted = False
         self._bus = self._adapter = self._node = None
         self._reg_id = None
@@ -120,7 +122,7 @@ class Advertiser:
         if name == "Type":
             return GLib.Variant("s", "peripheral")
         if name in ("MinInterval", "MaxInterval"):
-            return GLib.Variant("u", 100 if name == "MinInterval" else 150)  # ms: be noticed quickly
+            return GLib.Variant("u", self._interval[0 if name == "MinInterval" else 1])  # ms
         if name == "Includes":
             return GLib.Variant("as", [])
         return GLib.Variant("a{qv}", {presence.COMPANY_ID: GLib.Variant("ay", self._payload)})
@@ -146,11 +148,11 @@ class Advertiser:
         try:
             if not self._wanted or self._reg_id is not None or not self._ensure():
                 return
-            self._payload = presence.beacon_payload(self._key, presence.ROLE_LAPTOP)
-            self._reg_id = self._bus.register_object(ADVERT_PATH, self._node.interfaces[0], self._on_method,
+            self._payload = presence.beacon_payload(self._key, self._role)
+            self._reg_id = self._bus.register_object(self._path, self._node.interfaces[0], self._on_method,
                                                      self._get_property, None)
             self._bus.call("org.bluez", self._adapter, "org.bluez.LEAdvertisingManager1", "RegisterAdvertisement",
-                           GLib.Variant("(oa{sv})", (ADVERT_PATH, {})), None, Gio.DBusCallFlags.NONE, 8000, None,
+                           GLib.Variant("(oa{sv})", (self._path, {})), None, Gio.DBusCallFlags.NONE, 8000, None,
                            self._done, "register")
         except Exception as e:
             self.error = f"{type(e).__name__}: {e}"[:160]
@@ -160,7 +162,7 @@ class Advertiser:
         if self._reg_id is None:
             return
         self._bus.call("org.bluez", self._adapter, "org.bluez.LEAdvertisingManager1", "UnregisterAdvertisement",
-                       GLib.Variant("(o)", (ADVERT_PATH,)), None, Gio.DBusCallFlags.NONE, 4000, None,
+                       GLib.Variant("(o)", (self._path,)), None, Gio.DBusCallFlags.NONE, 4000, None,
                        lambda *_: None, "unregister")
         self._bus.unregister_object(self._reg_id)
         self._reg_id = None

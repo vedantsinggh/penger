@@ -56,6 +56,7 @@ class Places:
         self.ssid = None      # the current Wi-Fi network, kept up to date by watch()
         self.marks = self.load()
         self._watch = None
+        self.listeners = []   # fn(kind), called when the current place's kind changes (another network, a new mark)
 
     # ---- the user's marks ---------------------------------------------------------------------
     def load(self):
@@ -81,7 +82,17 @@ class Places:
         self.marks = marks
 
     def reload(self):
+        before = self.kind()
         self.marks = self.load()
+        if self.kind() != before:
+            self._tell()
+
+    def _tell(self):
+        for fn in list(self.listeners):
+            try:
+                fn(self.kind())
+            except Exception:
+                pass  # a listener's hiccup must not stop the network watch
 
     # ---- what the current place means -----------------------------------------------------------
     def kind(self):
@@ -108,6 +119,7 @@ class Places:
             before, self.ssid = self.ssid, current_ssid(bus)
             if self.ssid != before:
                 log(f"network is now {'a ' + self.kind() + ' place' if self.kind() else 'unmarked'}")
+                self._tell()
 
         def changed(_bus, _sender, _path, _iface, _signal, params):
             _name, props, _invalidated = params.unpack()

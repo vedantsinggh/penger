@@ -1,0 +1,65 @@
+"""The features that follow you around, wired into the service in one place so penger_daemon stays small.
+
+Each feature lives in its own module and is imported only when the service starts it (or the phone
+first asks), so a feature that is off costs an import at most. None of them adds a thread or a
+timer of its own: they react to the moments the service already has (penger_moments, penger_hooks),
+to D-Bus signals on the service's signal loop, and to the phone's posts.
+"""
+import sys
+
+
+def _log(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+class Around:
+    def __init__(self, conf, moments, events, publish, notify_call, places, token, battery=None,
+                 connected=lambda: False, desktop=None, open_app=lambda page=None: None):
+        """places and token are functions: the Places object and the token exist only once the service runs."""
+        self.conf, self.moments, self.events, self.publish = conf, moments, events, publish
+        self.notify_call, self.places, self.token, self.battery = notify_call, places, token, battery
+        self.connected, self.desktop, self.open_app = connected, desktop, open_app
+        self.features = {}
+
+    def place_kind(self):
+        places = self.places()
+        return places.kind() if places else None
+
+    # ---- the signal loop ---------------------------------------------------------------------
+    def start(self, context):
+        """A LOOP_HOOKS entry: runs once on the service's signal loop."""
+        from gi.repository import GLib
+        self._start_left_behind(context)
+        # Places is made by another loop hook: subscribe once the loop runs, when every hook is done
+        source = GLib.idle_source_new()
+        source.set_callback(lambda *_: self._follow_places() and False)
+        source.attach(context)
+
+    def _start_left_behind(self, context):
+        import penger_hotspot
+        import penger_leftbehind as lb
+        advertiser = penger_hotspot.Advertiser(self.token(), context, role=lb.ROLE, path=lb.ADVERT_PATH,
+                                               interval_ms=lb.INTERVAL_MS)
+        beacon = lb.LaptopBeacon(self.conf, self.publish, self.place_kind, advertiser, log=_log)
+        beacon.start(context)
+        self.features["left_behind"] = beacon
+
+    def _follow_places(self):
+        places = self.places()
+        if places is not None and "left_behind" in self.features:
+            places.listeners.append(lambda _kind: self._place_changed())
+
+    def _place_changed(self):
+        import penger_leftbehind as lb
+        if lb.enabled(self.conf):
+            self.features["left_behind"].announce()
+
+    # ---- phone -> laptop ------------------------------------------------------------------------
+    def posts(self):
+        """Entries for penger_daemon.FEATURE_POSTS."""
+        import penger_leftbehind as lb
+        return {"/v1/left-behind": lb.phone_post(self.conf, self.place_kind)}
+
+    def status(self):
+        """Entries for penger_daemon.STATUS_HOOKS."""
+        return {}

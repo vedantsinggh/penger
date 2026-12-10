@@ -1694,6 +1694,13 @@ FEATURE_REQUESTS.update({"/v1/phone-files": penger_relay.local_only(lambda r: ph
                          "/v1/dav/data": lambda r: phone_files().handle_data(r),
                          "/v1/dav/pull": lambda r: phone_files().handle_pull(r)})
 DISCONNECT_HOOKS.append(lambda: _PHONE_FILES and _PHONE_FILES[0].phone_disconnected())
+import penger_around  # noqa: E402  (left behind, last seen, @desk and @out, time zone, call notes, stand-up, reading)
+AROUND = penger_around.Around(CONF, MOMENTS, EVENTS, HUB.publish, PHONE_NOTIFICATIONS._call, places=lambda: PLACES,
+                              token=lambda: Handler.token, battery=BATTERY, connected=HUB.connected,
+                              desktop=lambda: get_desktop(), open_app=lambda page=None: open_app(page))
+LOOP_HOOKS.append(AROUND.start)
+FEATURE_POSTS.update(AROUND.posts())
+STATUS_HOOKS.update(AROUND.status())
 
 
 # --- notes: synced with the phone whenever it is connected -------------------------------

@@ -98,6 +98,7 @@ class ListenerService : Service() {
                     )
                     beacon.sync(store.proximityEnabled && store.listenEnabled, store.load()?.token)
                     offlineBeacon.sync(reverseHotspot.sync(store.shareInternet && store.listenEnabled, token), token)
+                    Around.tick(applicationContext, store.listenEnabled)
                     delay(BEACON_TICK_MS)
                 }
             }
@@ -115,6 +116,7 @@ class ListenerService : Service() {
         if (::batteryWatcher.isInitialized) batteryWatcher.stop()
         if (::smsCodes.isInitialized) smsCodes.stop()
         RecentPhotos.sync(applicationContext, scope, false)
+        Around.tick(applicationContext, false)
         RingController.stop(this)
         handle.close() // unblocks the read so the loop can exit
         scope.cancel()
@@ -142,6 +144,7 @@ class ListenerService : Service() {
                     if (::batteryWatcher.isInitialized) batteryWatcher.connected()
                     MediaRemote.connected(applicationContext)
                     LiveItems.connected(applicationContext)
+                    Around.connected(applicationContext, scope, pairing) // left behind, time zone, last seen
                     Focus.currentForLaptop(applicationContext)?.let { dnd ->
                         scope.launch { PengerClient.post(pairing, "/v1/focus", JSONObject().put("dnd", dnd)) }
                     }
@@ -173,7 +176,8 @@ class ListenerService : Service() {
         val value = event.optString("value")
         if (id.isNotEmpty() && seen.add(id)) {
             if (seen.size > MAX_SEEN) seen.remove(seen.first())
-            when (event.optString("type")) {
+            when (val type = event.optString("type")) {
+                in Around.EVENTS -> Around.onEvent(applicationContext, type, value)
                 "url" -> showLink(id, value)
                 "tabs" -> BrowserTabs.show(applicationContext, id, value)
                 "continue" -> ContinueOnPhone.show(applicationContext, value)

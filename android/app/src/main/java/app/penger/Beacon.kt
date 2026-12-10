@@ -80,6 +80,7 @@ class Beacon(private val context: Context, private val role: Int = ROLE_PHONE) {
         const val ROLE_PHONE = 1
         const val ROLE_LAPTOP = 2
         const val ROLE_PHONE_OFFLINE = 3     // "I have no internet": asks the laptop to share its own
+        const val ROLE_LAPTOP_AWAKE = 4      // the laptop is here and awake (for "Laptop left behind")
         private const val WINDOW_SECONDS = 30L
 
         private fun hmac(key: ByteArray, message: ByteArray): ByteArray =
