@@ -5,7 +5,26 @@ groups() returns (groups, rows); every row has refresh(), called whenever the Se
 """
 from gi.repository import Adw
 
-from .common import flag_row
+from .common import CONF, escape, flag_row
+
+
+def _last_seen_row():
+    """The phone's last sighting, from the running service (or the file it saved)."""
+    import penger_lastseen
+    row = Adw.ActionRow(title="Phone last seen", subtitle="")
+
+    def refresh():
+        seen = None
+        try:
+            from . import client
+            seen = client.status().get("last_seen")
+        except Exception:
+            pass
+        row.set_subtitle(escape(penger_lastseen.describe(seen or penger_lastseen.load(CONF))))
+
+    refresh()
+    row.refresh = refresh
+    return row
 
 
 def groups():
@@ -18,6 +37,10 @@ def groups():
                  "The laptop sends a small Bluetooth beacon, and the phone says “Laptop left behind” when "
                  "you walk away from it anywhere but Home. Mark your home Wi-Fi as Home below. Needs the "
                  "switch on in the phone app too.", "left-behind-on", on_when_present=True),
+        flag_row("Remember where I last saw the phone",
+                 "When and on which Wi-Fi network the laptop last saw the phone, and how strong its signal was. "
+                 "Kept only on this laptop. Also: penger lastseen.", "last-seen-off", on_when_present=False),
+        _last_seen_row(),
     ]
     for row in rows:
         group.add(row)

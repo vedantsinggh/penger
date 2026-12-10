@@ -20,6 +20,12 @@ class Around:
         self.notify_call, self.places, self.token, self.battery = notify_call, places, token, battery
         self.connected, self.desktop, self.open_app = connected, desktop, open_app
         self.features = {}
+        import penger_lastseen  # small, and it must hear presence from the first tick
+        self.last_seen = penger_lastseen.LastSeen(conf, moments, self.ssid, connected)
+
+    def ssid(self):
+        places = self.places()
+        return places.ssid if places else None
 
     def place_kind(self):
         places = self.places()
@@ -62,4 +68,4 @@ class Around:
 
     def status(self):
         """Entries for penger_daemon.STATUS_HOOKS."""
-        return {}
+        return {"last_seen": self.last_seen.snapshot}

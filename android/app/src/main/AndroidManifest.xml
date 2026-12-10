@@ -16,6 +16,8 @@
     <!-- Proximity: a Bluetooth beacon the laptop recognises. No location is derived from it. -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- "Remember where I last saw it": the last known rough location, read once, only when switched on (off by default) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Texts on the laptop: only used after the user switches it on and allows each permission. -->
     <uses-permission android:name="android.permission.READ_SMS" />

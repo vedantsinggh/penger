@@ -106,4 +106,5 @@ COMMANDS = {
     "screenshots": lambda args, report: __import__("penger_photos").screenshots_command(CONF)(args, report),
     "left-behind": switch("Warning on the phone when you leave the laptop behind (away from Home)",
                           "left-behind-on", True, "left-behind"),
+    "lastseen": lambda args, report: __import__("penger_lastseen").cli(CONF, args, report),
 }

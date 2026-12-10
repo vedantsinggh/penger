@@ -154,6 +154,7 @@ class ListenerService : Service() {
             Focus.release(applicationContext) // out of the laptop's reach: never stay quiet on its behalf
             MediaRemote.disconnected(applicationContext)
             PhoneFiles.stop() // the laptop's file manager session ends with the connection
+            Around.disconnected(applicationContext)
             if (!scope.isActive) return
 
             if (outcome.unreachable) {

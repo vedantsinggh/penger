@@ -2,6 +2,8 @@ package app.penger
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +46,18 @@ object Around {
 
     /** The connection to the laptop just came up. Runs off the connection thread. */
     fun connected(context: Context, scope: CoroutineScope, pairing: Pairing) {
+        wasConnected = true
         scope.launch { runCatching { LeftBehind.ask(context, pairing) } }
     }
+
+    /** The connection ended (or an attempt failed: then [wasConnected] is false and nothing happens). */
+    fun disconnected(context: Context) {
+        if (!wasConnected) return
+        wasConnected = false
+        LastSeen.record(context, "connection")
+    }
+
+    @Volatile private var wasConnected = false
 
     /** The service's five-second tick: keeps Android's background scan in step with the switch. */
     fun tick(context: Context, running: Boolean) {
@@ -58,6 +72,13 @@ fun AroundCard(resumeTick: Int) {
     val scope = rememberCoroutineScope()
     var leftBehind by remember(resumeTick) { mutableStateOf(LeftBehind.enabled(context)) }
     var note by remember { mutableStateOf<String?>(null) }
+    var withLocation by remember(resumeTick) { mutableStateOf(LastSeen.withLocation(context)) }
+    val status by ListenerState.status.collectAsState()
+    val lastSeen = remember(resumeTick, status) { LastSeen.describe(context, status.startsWith("Connected")) }
+    val lastPlace = remember(resumeTick, status) { LastSeen.place(context) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) { withLocation = false; LastSeen.setWithLocation(context, false) }
+    }
     val scanPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) note = "Without “Nearby devices” the phone can't notice the laptop's beacon."
     }
@@ -76,6 +97,21 @@ fun AroundCard(resumeTick: Int) {
                 scope.launch { note = LeftBehind.setEnabled(context, it) }
             }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text("Laptop: ${lastSeen ?: "not seen yet"}", style = MaterialTheme.typography.bodyMedium)
+            lastPlace?.let { geo ->
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(geo))) }
+                }) { Text("Show where on a map") }
+            }
+            AroundSwitch(
+                "Remember where I last saw it", withLocation,
+                "Adds the phone's last known rough location when the laptop goes out of reach. No GPS is " +
+                    "switched on for it, and it stays on this phone.",
+            ) {
+                withLocation = it
+                LastSeen.setWithLocation(context, it)
+                if (it && !LastSeen.locationPermitted(context)) locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
         }
     }
 }

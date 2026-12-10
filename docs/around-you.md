@@ -24,3 +24,21 @@ You get up from a café table with your phone and walk off. Half a minute later 
 Off by default. Switch it on in the phone app (that switches the laptop's beacon on too), in
 **Settings → Around you**, or with `penger left-behind on`. The phone needs the **Nearby devices**
 permission.
+
+## Last seen
+
+"Where did I leave it?" Each device remembers when it last saw the other.
+
+- The laptop keeps when it last saw the phone (its beacon or its connection), on which Wi-Fi network,
+  and how strong the phone's signal was. `penger lastseen` prints it; **Settings → Around you** shows
+  it too. It's written to disk only when the phone goes out of sight, so a phone lying beside the
+  laptop all day costs nothing.
+- The phone keeps when it last saw the laptop: its connection ending, or, with **Laptop left
+  behind** on, its beacon disappearing. The **Around you** card shows it.
+- On the phone, **Remember where I last saw it** (off by default) adds Android's last known rough
+  location at that moment, with a **Show where on a map** button. It never switches GPS on; when
+  Android has no recent location, there is none. Android may give it only while the app is open,
+  unless Penger's location access is set to **Allow all the time**.
+
+Nothing leaves the device that recorded it. The laptop's recording is on by default;
+`penger lastseen off` stops it.

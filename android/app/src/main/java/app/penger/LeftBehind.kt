@@ -126,12 +126,14 @@ object LeftBehind {
                 }
                 if (!genuine) return
                 prefs.edit().putLong("left_behind_found_at", now).apply()
+                LastSeen.record(context, "bluetooth")
                 context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID) // back with it
             }
             ScanSettings.CALLBACK_TYPE_MATCH_LOST -> {
                 val foundAt = prefs.getLong("left_behind_found_at", 0L)
                 if (foundAt == 0L) return // never verified: maybe someone else's beacon
                 prefs.edit().putLong("left_behind_found_at", 0L).apply()
+                LastSeen.record(context, "bluetooth")
                 val asleep = prefs.getLong("left_behind_sleep_at", 0L) >= foundAt
                 if (asleep || !enabled(context) || prefs.getString("laptop_place", "") == "home") return
                 alert(context, Store(context).load()?.name ?: "your laptop")
