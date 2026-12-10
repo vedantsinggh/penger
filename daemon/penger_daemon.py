@@ -31,6 +31,8 @@ CLI command: penger
                                     both batteries; low-battery alerts (on), 80% unplug reminder (off)
   penger notify <text>              show a notification on the phone
   penger done -- <command...>       run a command, then tell the phone it finished (and how)
+  penger timer <20m|1h30m|90s> [label]
+                                    set a timer on the phone (one tap on its notification starts it)
   penger media [on|off]             pause music and videos during phone calls (default on)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -1414,7 +1416,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path == "/v1/push":  # laptop -> phone
             # a ring request is pointless minutes later, so it is never queued for a reconnect
-            status = HUB.publish({"type": kind, "value": value}, queue_offline=(kind not in ("ring", "notif-action", "call")))
+            status = HUB.publish({"type": kind, "value": value}, queue_offline=(kind not in ("ring", "notif-action", "call", "timer")))
             return self._json(200, {"ok": True, "status": status})
 
         if kind == "url":  # phone -> laptop
@@ -1980,9 +1982,10 @@ def main():
     elif cmd == "tray":
         subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("penger_tray.py"))],
                          stdin=subprocess.DEVNULL, start_new_session=True)
-    elif cmd in ("notify", "done"):
+    elif cmd in ("notify", "done", "timer"):
         import penger_tasks
-        penger_tasks.notify_cli(sys.argv[2:], report) if cmd == "notify" else penger_tasks.done_cli(sys.argv[2:])
+        {"notify": lambda a: penger_tasks.notify_cli(a, report), "done": penger_tasks.done_cli,
+         "timer": lambda a: penger_tasks.timer_cli(a, report)}[cmd](sys.argv[2:])
     elif cmd == "media":
         penger_media.cli(sys.argv[2:], CONF, report)
     elif cmd == "battery":

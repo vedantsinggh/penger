@@ -103,5 +103,36 @@ class TestDone(unittest.TestCase):
         self.assertEqual(end.exception.code, 4)
 
 
+class TestTimer(unittest.TestCase):
+    def test_durations(self):
+        for text, seconds in (("20m", 1200), ("1h30m", 5400), ("90s", 90), ("45", 2700), ("2h", 7200),
+                              ("5min", 300), ("1m30s", 90)):
+            self.assertEqual(t.parse_duration(text), seconds, text)
+        for bad in ("", "0", "abc", "25h", "1d", "-5m", "m"):
+            with self.assertRaises(ValueError, msg=bad):
+                t.parse_duration(bad)
+
+    def test_sends_seconds_and_label(self):
+        push, said = Recorder(), []
+        t.timer_cli(["20m", "tea"], lambda m, failed=False: said.append(m), push)
+        self.assertEqual(push.sent, [("timer", {"seconds": 1200, "label": "tea"})])
+        self.assertIn("20 min", said[0])
+
+    def test_offline_phone_is_a_failure(self):
+        said = []
+        t.timer_cli(["5m"], lambda m, failed=False: said.append(failed), Recorder(status="queued"))
+        self.assertEqual(said, [True])
+
+    def test_check(self):
+        self.assertIsNone(t.check("timer", json.dumps({"seconds": 60, "label": "x"})))
+        for bad in ({"seconds": 0}, {"seconds": 90000}, {"seconds": "60"}, {"seconds": True},
+                    {"seconds": 60, "label": "x" * 61}):
+            self.assertEqual(t.check("timer", json.dumps(bad)), "bad timer")
+
+    def test_daemon_accepts_timers(self):
+        import penger_daemon as d
+        self.assertIsNone(d.check_item("timer", json.dumps({"seconds": 60}), ("timer",)))
+
+
 if __name__ == "__main__":
     unittest.main()
