@@ -27,6 +27,7 @@ NEAR_DBM = -72
 FAR_DBM = -88
 AWAY_SECONDS = 60        # nothing verified for this long counts as away (normal gaps reach ~27 s)
 SAMPLE_SECONDS = 20      # readings this recent decide near/mid (enough to span the usual gaps)
+PEAK_SECONDS = 45        # the strongest reading this recent decides "still here" for auto-lock
 
 
 def beacon_key(token):
@@ -70,6 +71,9 @@ class Presence:
         now = time.monotonic()
         with self._lock:
             recent = [r for t, r in self._samples if now - t <= SAMPLE_SECONDS][-5:]
+            # the strongest reading of the last PEAK_SECONDS: a phone lying still on the desk fades by
+            # 20 dB and more for seconds at a time, but never reads strong from the next room
+            peak = max((r for t, r in self._samples if now - t <= PEAK_SECONDS), default=None)
             seen_age = None if self._last_seen is None else now - self._last_seen
         rssi = statistics.median(recent) if recent else None
         if rssi is not None and rssi >= NEAR_DBM:
@@ -78,7 +82,7 @@ class Presence:
             state = "mid"
         else:
             state = "away"
-        return {"state": state, "rssi": rssi, "seen_seconds_ago": None if seen_age is None else round(seen_age, 1),
+        return {"state": state, "rssi": rssi, "peak_rssi": peak, "seen_seconds_ago": None if seen_age is None else round(seen_age, 1),
                 "scanning": self._thread is not None and self._thread.is_alive() and self.error is None,
                 "error": self.error}
 

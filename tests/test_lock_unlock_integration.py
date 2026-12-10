@@ -45,12 +45,12 @@ class TestLockUnlockIntegration(unittest.TestCase):
         set_desktop(None)
 
     def test_autolock_uses_desktop_abstraction(self):
-        mock_desktop = MockDesktop(locked=False, idle=20.0)
+        mock_desktop = MockDesktop(locked=False, idle=45.0)
         set_desktop(mock_desktop)
 
         # Confirm penger_lock.screen_is_locked and idle_seconds delegate to desktop
         self.assertFalse(penger_lock.screen_is_locked())
-        self.assertEqual(penger_lock.idle_seconds(), 20.0)
+        self.assertEqual(penger_lock.idle_seconds(), 45.0)
 
         # Test AutoLock arms when phone is near, locks when away
         presence = MagicMock(return_value={"rssi": -50, "seen_seconds_ago": 1.0})
@@ -70,14 +70,14 @@ class TestLockUnlockIntegration(unittest.TestCase):
         # Phone walks away
         presence.return_value = {"rssi": -90, "seen_seconds_ago": 15.0}
         guard.tick(now + 7.0)
-        # Needs 12s of away before locking
-        res = guard.tick(now + 20.0)
+        # Needs 30s of away before locking
+        res = guard.tick(now + 40.0)
         self.assertEqual(res, "locked")
         self.assertTrue(mock_desktop.lock_called)
         self.assertTrue(mock_desktop.is_screen_locked())
 
     def test_autolock_inhibited_when_user_active(self):
-        # User is actively typing (idle < 10 seconds)
+        # User is actively typing (idle < 30 seconds)
         mock_desktop = MockDesktop(locked=False, idle=3.0)
         set_desktop(mock_desktop)
 

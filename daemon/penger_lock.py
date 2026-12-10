@@ -16,9 +16,10 @@ LOCK_DBM = -84            # weaker than this counts as away (the phone is still 
 RECOVER_DBM = -78         # stronger than this cancels an away countdown (hysteresis)
 NEAR_DBM = -72            # stronger than this arms the lock (a phone beside the laptop can read -68)
 ARM_SECONDS = 5           # near for this long before auto-lock is armed
-LOCK_AFTER = 12           # away for this long before locking
+LOCK_AFTER = 30           # away for this long before locking (the Settings page promises about half a minute)
 SILENCE_SECONDS = 60      # not heard at all for this long also counts as away (normal gaps reach ~27 s)
-IDLE_BEFORE_LOCK = 10     # do not lock while the user has touched the machine within this many seconds
+IDLE_BEFORE_LOCK = 30     # do not lock while the user has touched the machine within this many seconds
+                          # (reading a page for 10 s is still working at the laptop)
 
 
 class AutoLock:
@@ -36,6 +37,9 @@ class AutoLock:
             self.armed, self._near_since, self._away_since = False, None, None
             return None
         rssi, seen_ago = snap.get("rssi"), snap.get("seen_seconds_ago")
+        # away is judged on the strongest recent reading, not the median: a phone beside the laptop
+        # fades to -90 dBm for a while, but one strong reading proves it is still here
+        peak = snap.get("peak_rssi", rssi)
 
         # arming: the phone has to be close for a moment while we are unlocked
         if rssi is not None and rssi >= NEAR_DBM:
@@ -48,11 +52,11 @@ class AutoLock:
         if not self.armed:
             return None
 
-        weak = rssi is not None and rssi < LOCK_DBM
+        weak = peak is not None and peak < LOCK_DBM
         silent = seen_ago is None or seen_ago > SILENCE_SECONDS
         if weak or silent:
             self._away_since = self._away_since or now
-        elif rssi is not None and rssi > RECOVER_DBM:
+        elif peak is not None and peak > RECOVER_DBM:
             self._away_since = None
         if self._away_since is None or now - self._away_since < LOCK_AFTER:
             return None

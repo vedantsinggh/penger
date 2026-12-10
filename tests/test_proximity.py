@@ -53,6 +53,18 @@ class TestPresence(unittest.TestCase):
         self.assertEqual(snap["state"], "near")
         self.assertEqual(snap["rssi"], -66)
 
+    def test_peak_keeps_the_strongest_recent_reading(self):
+        self.p._note("/dev_a", beacon(), -66)
+        for _ in range(6):  # a long fade, one report every ~6 s
+            self.clock.now += 6
+            self.p._note("/dev_a", beacon(), -92)
+        snap = self.p.snapshot()
+        self.assertEqual(snap["rssi"], -92)       # the median has faded...
+        self.assertEqual(snap["peak_rssi"], -66)  # ...but the phone was clearly here 36 s ago
+        self.clock.now += presence.PEAK_SECONDS
+        self.p._note("/dev_a", beacon(), -92)
+        self.assertEqual(self.p.snapshot()["peak_rssi"], -92)
+
     def test_long_silence_is_away(self):
         self.p._note("/dev_a", beacon(), -66)
         self.clock.now += presence.AWAY_SECONDS + 1
@@ -83,10 +95,37 @@ class TestNoFalseLock(unittest.TestCase):
                                      idle_seconds=lambda: 120.0, lock=lambda: locked.append(True))
         for t in range(10):
             guard.tick(float(t))
-        reports.update(rssi=-90)
-        for t in range(10, 40):
+        reports.update(rssi=-90, peak_rssi=-88)
+        for t in range(10, 60):
             guard.tick(float(t))
         self.assertEqual(locked, [True])
+
+    def test_phone_fading_on_the_desk_never_locks(self):
+        """Seen on this laptop: the median dropped to -86..-93 dBm for minutes with the phone beside it.
+        One strong reading in the last 45 s means it is still here."""
+        locked = []
+        reports = {"rssi": -66, "peak_rssi": -66, "seen_seconds_ago": 0.0}
+        guard = penger_lock.AutoLock(presence=lambda: dict(reports), is_locked=lambda: False,
+                                     idle_seconds=lambda: 120.0, lock=lambda: locked.append(True))
+        for t in range(10):
+            guard.tick(float(t))
+        reports.update(rssi=-93, peak_rssi=-70)
+        for t in range(10, 300):
+            guard.tick(float(t))
+        self.assertTrue(guard.armed)
+        self.assertEqual(locked, [])
+
+    def test_reading_the_screen_is_still_working(self):
+        locked = []
+        reports = {"rssi": -66, "seen_seconds_ago": 0.0}
+        guard = penger_lock.AutoLock(presence=lambda: dict(reports), is_locked=lambda: False,
+                                     idle_seconds=lambda: 15.0, lock=lambda: locked.append(True))
+        for t in range(10):
+            guard.tick(float(t))
+        reports.update(rssi=-90)
+        for t in range(10, 120):
+            guard.tick(float(t))
+        self.assertEqual(locked, [])  # 15 s without a keypress is reading, not gone
 
 
 class UnlockCase(unittest.TestCase):
