@@ -130,7 +130,9 @@ class SettingsPage(Page):
         for row in self._capability_rows():
             system.add(row)
 
-        for group in (phone, proximity, internet, system):
+        from .feature_settings import groups
+        feature_groups, self._feature_rows = groups()
+        for group in (phone, proximity, internet, *feature_groups, system):
             page.add(group)
         self.widget = page
 
@@ -155,7 +157,7 @@ class SettingsPage(Page):
         ]
 
     def shown(self):
-        for row in (self._listen, self._autolock, self._unlock, self._hotspot):
+        for row in (self._listen, self._autolock, self._unlock, self._hotspot, *self._feature_rows):
             row.refresh()
         self._refresh_unlock()
         self._tray.handler_block(self._tray_handler)

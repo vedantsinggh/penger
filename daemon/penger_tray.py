@@ -134,6 +134,15 @@ class PengerTray:
             return f"Phone connected ({s.get('phone_address')})" if s.get("phone_address") else "Phone connected"
         return "Phone not connected" if s.get("paired") else "No phone paired"
 
+    def battery_text(self):
+        """'Phone 54%, charging · Laptop 80%', or None when no level is known."""
+        if self.status is None:
+            return None
+        if str(REPO / "daemon") not in sys.path:
+            sys.path.insert(0, str(REPO / "daemon"))
+        from penger_battery import battery_line
+        return battery_line(self.status.get("battery"))
+
     def ringing(self):
         return time.monotonic() < self._ringing_until
 
@@ -148,6 +157,7 @@ class PengerTray:
         sep = iter(range(100, 200))
         menu = [
             item(1, self.status_text(), kind="label", enabled=False),
+            *([item(7, battery, kind="label", enabled=False)] if (battery := self.battery_text()) else []),
             item(2, "Open Penger"),
             item(next(sep), "", kind="separator"),
             item(4, "Send Clipboard to Phone", enabled=running),

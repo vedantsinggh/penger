@@ -492,6 +492,7 @@ private fun PengerScreen(store: Store, resumeTick: Int) {
                         }
                     }
                 }
+                BatteryCard()
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Find my phone", style = MaterialTheme.typography.titleMedium)

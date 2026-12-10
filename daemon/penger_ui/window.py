@@ -71,6 +71,8 @@ class PengerWindow(Adw.ApplicationWindow):
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         texts.append(self._status_title)
         texts.append(self._status_detail)
+        self._battery = Gtk.Label(xalign=0, wrap=True, visible=False, css_classes=["dim-label", "caption"])
+        texts.append(self._battery)
         header = Gtk.Box(spacing=10)
         header.append(self._dot)
         header.append(texts)
@@ -215,6 +217,10 @@ class PengerWindow(Adw.ApplicationWindow):
             self._status_title.set_label("No phone paired")
             self._status_detail.set_label("Pair one in Settings.")
         self._ring.set_sensitive(connected)
+        from penger_battery import battery_line
+        line = battery_line((status or {}).get("battery"))
+        self._battery.set_label(line or "")
+        self._battery.set_visible(bool(line))
         self._start.set_visible(status is None)
         for page in self._pages.values():
             page.on_status(status)

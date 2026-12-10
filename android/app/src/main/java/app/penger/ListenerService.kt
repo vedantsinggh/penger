@@ -46,6 +46,7 @@ class ListenerService : Service() {
     private lateinit var beacon: Beacon
     private lateinit var hotspotWatcher: HotspotWatcher
     private lateinit var callWatcher: CallBridge.Watcher
+    private lateinit var batteryWatcher: BatteryBridge.Watcher
     private lateinit var notifications: NotificationManager
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -75,12 +76,14 @@ class ListenerService : Service() {
             beacon = Beacon(applicationContext)
             hotspotWatcher = HotspotWatcher(applicationContext)
             callWatcher = CallBridge.Watcher(applicationContext, scope)
+            batteryWatcher = BatteryBridge.Watcher(applicationContext, scope)
             beaconJob = scope.launch {
                 // Follows the switches in the app, rotates the beacon's tag every 30 seconds, and
                 // listens for the laptop asking for a hotspot while it is out of reach.
                 while (isActive) {
                     val token = store.load()?.token
                     callWatcher.sync(store.callsEnabled && store.listenEnabled)
+                    batteryWatcher.sync(store.listenEnabled)
                     hotspotWatcher.sync(
                         enabled = store.hotspotHelp && store.listenEnabled, token = token,
                         reachable = ListenerState.status.value.startsWith("Connected"),
@@ -97,6 +100,7 @@ class ListenerService : Service() {
         if (::beacon.isInitialized) beacon.stop()
         if (::hotspotWatcher.isInitialized) hotspotWatcher.stop()
         if (::callWatcher.isInitialized) callWatcher.stop()
+        if (::batteryWatcher.isInitialized) batteryWatcher.stop()
         RingController.stop(this)
         handle.close() // unblocks the read so the loop can exit
         scope.cancel()
@@ -121,6 +125,7 @@ class ListenerService : Service() {
                     backoffMs = INITIAL_BACKOFF_MS
                     setStatus("Connected to ${pairing.name}")
                     NotesSync.request(applicationContext) // back in reach: catch up on notes
+                    if (::batteryWatcher.isInitialized) batteryWatcher.connected()
                 },
                 onEvent = { event -> handleEvent(pairing, event) },
             )
@@ -157,6 +162,7 @@ class ListenerService : Service() {
                 "files" -> runCatching { handleFileOffer(JSONObject(value).getJSONArray("files")) }
                 "ring" -> if (value == "start") startRinging() else stopRinging()
                 "notes-changed" -> NotesSync.request(applicationContext)
+                "battery" -> { BatteryBridge.onLaptop(applicationContext, value); setStatus(ListenerState.status.value) }
                 "notif-action" -> runCatching {
                     val action = JSONObject(value)
                     NotificationMirrorService.invoke(
@@ -349,6 +355,7 @@ class ListenerService : Service() {
             .setSmallIcon(R.drawable.ic_stat_penger)
             .setContentTitle("Penger")
             .setContentText(text)
+            .setSubText(BatteryBridge.laptop.value?.let { "Laptop $it" })
             .setContentIntent(open)
             .addAction(0, "Send Clipboard", sendClipboardIntent())
             .setOngoing(true)

@@ -29,6 +29,7 @@ away.
 | **Calls** | See who's calling, answer, decline or hang up from the laptop, and dial a number. Pair the phone over Bluetooth once to hear calls through the laptop. |
 | **Lock and unlock** | The laptop locks when your phone walks away and unlocks when you come back with it, but only if the phone itself is unlocked and proves it with a key kept in its secure hardware. |
 | **Find my phone** | Ring the phone at full volume, even on silent. |
+| **Battery** | Each device shows the other's battery: the app's sidebar and the tray on the laptop, the app and the Penger notification on the phone. The laptop tells you when the phone drops to 15% so you can plug it in, and the phone tells you when the laptop does. An optional reminder to unplug the phone at 80% helps its battery last. |
 | **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
 
 <p align="center">
@@ -151,6 +152,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger autolock [on\|off]` | Lock when the phone walks away |
 | `penger unlock [on\|off\|forget\|status]` | Unlock with the phone |
 | `penger hotspot [on\|off\|test]` | Ask the phone for a hotspot when offline |
+| `penger battery [alerts\|unplug] [on\|off]` | Both batteries; low-battery alerts (on by default) and the 80% unplug reminder (off) |
 
 ---
 

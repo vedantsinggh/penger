@@ -27,6 +27,8 @@ CLI command: penger
                                     unlock the laptop from the registered phone (default off)
   penger ring [stop]                make the phone ring (find my phone)
   penger tray                       show system tray indicator (KDE Plasma & GNOME)
+  penger battery [alerts|unplug] [on|off]
+                                    both batteries; low-battery alerts (on), 80% unplug reminder (off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
 
@@ -280,6 +282,10 @@ class Hub:
 
 
 HUB = Hub()
+
+import penger_battery  # noqa: E402  (stdlib only until UPower is watched)
+BATTERY = penger_battery.Battery(CONF, publish=lambda e: HUB.publish(e, queue_offline=False),
+                                 notify=lambda title, body: notify(title, body))
 
 
 class SmsRelay:
@@ -906,6 +912,7 @@ def watch_notification_actions():
             bus.signal_subscribe(
                 "org.freedesktop.Notifications", "org.freedesktop.Notifications", signal,
                 "/org/freedesktop/Notifications", None, Gio.DBusSignalFlags.NONE, handler)
+        BATTERY.watch_laptop()  # UPower's signals arrive on this same loop
         GLib.MainLoop(context).run()
 
     threading.Thread(target=run, daemon=True, name="notification-actions").start()
@@ -1294,7 +1301,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(502, {"ok": False, "error": "desktop notifications unavailable"})
         self._json(200, {"ok": True})
 
+    def _feature_post(self, handle):
+        """Phone -> laptop for a feature kept in its own module: a small JSON object in, a JSON reply out."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= MAX_BODY:
+                raise ValueError("bad length")
+            msg = json.loads(self.rfile.read(length))
+            if not isinstance(msg, dict):
+                raise ValueError("not an object")
+            reply = handle(msg)
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"ok": False, "error": "bad request"})
+        self._json(200, {"ok": True, **(reply or {})})
+
     def do_POST(self):
+        if self.path in FEATURE_POSTS:
+            if not self._authed():
+                return self._json(401, {"ok": False, "error": "unauthorized"})
+            return self._feature_post(FEATURE_POSTS[self.path])
         is_decline = self.path.startswith("/v1/file/") and self.path.endswith("/decline")
         if not is_decline and self.path not in ("/v1/handoff", "/v1/push", "/v1/ack", "/v1/notification",
                                                 "/v1/notification/dismiss", "/v1/file", "/v1/file/offer",
@@ -1391,6 +1416,12 @@ class Handler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True})
 
 
+# Phone -> laptop endpoints whose logic lives in a feature module: path -> handler(msg) -> reply dict.
+FEATURE_POSTS = {
+    "/v1/battery": BATTERY.phone_report,
+}
+
+
 # --- notes: synced with the phone whenever it is connected -------------------------------
 NOTES_STATE = {"synced_at": None, "signature": None}
 NOTES_POLL_SECONDS = 3
@@ -1430,7 +1461,8 @@ def status_snapshot():
     """What the desktop app shows: pairing, connection, the current call and recent transfers."""
     return {"paired": PAIRED_FLAG.exists(), "phone_connected": HUB.connected(), "phone_address": HUB.address(),
             "call": CALLS.snapshot(), "transfers": TRANSFERS.snapshot(),
-            "notifications_version": PHONE_NOTIFICATIONS.version, "notes_synced": NOTES_STATE["synced_at"]}
+            "notifications_version": PHONE_NOTIFICATIONS.version, "notes_synced": NOTES_STATE["synced_at"],
+            "battery": BATTERY.snapshot(HUB.connected())}
 
 
 def restart_service():
@@ -1932,6 +1964,8 @@ def main():
     elif cmd == "tray":
         subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("penger_tray.py"))],
                          stdin=subprocess.DEVNULL, start_new_session=True)
+    elif cmd == "battery":
+        penger_battery.cli(sys.argv[2:], CONF, report)
     elif cmd == "serve":
         serve()
     else:
