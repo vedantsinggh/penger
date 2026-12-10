@@ -39,6 +39,7 @@ away.
 | **Desk mode** | While your phone is beside the laptop and you're using it, the phone stays quiet (starred contacts' calls and alarms still ring) and its notifications show on the laptop. See [Quiet and focus](docs/focus.md). |
 | **Meeting guard** | While the laptop's camera or microphone is in use, the phone stays quiet, and an incoming call offers **Reply: In a Meeting** on the laptop. Off by default. See [Quiet and focus](docs/focus.md#meetings). |
 | **Places** | Mark Wi-Fi networks Home, Trusted or Public. On a public network the laptop locks sooner when the phone walks away, hides notification content and always asks before accepting files. See [Quiet and focus](docs/focus.md#places). |
+| **Suspend when you stay away** | After the laptop locked because your phone left, it suspends if the phone stays away (15 minutes by default). Off by default: `penger suspend on`. |
 | **Do Not Disturb in step** | Switch on Do Not Disturb on either device and the other goes quiet too. See [Quiet and focus](docs/focus.md). |
 
 <p align="center">
@@ -175,6 +176,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger desk [on\|off]` | Desk mode: phone quiet while you work beside it |
 | `penger meeting [on\|off]` | Phone quiet while the camera or microphone is in use |
 | `penger place [home\|trusted\|public\|forget]` | Mark the current Wi-Fi network |
+| `penger suspend [on\|off\|<minutes>]` | Suspend when the phone stays away after auto-lock |
 | `penger dnd-sync [on\|off]` | Keep Do Not Disturb in step on both devices |
 
 ---

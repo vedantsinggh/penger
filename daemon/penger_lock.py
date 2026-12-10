@@ -95,3 +95,64 @@ def idle_seconds():
 def lock_screen():
     return _get_desktop().lock_screen()
 
+
+
+# ---- suspend after walking away ------------------------------------------------------------
+SUSPEND_AFTER_MINUTES = 15   # default wait after an auto-lock, while the phone stays away
+
+
+class WalkAwaySuspend:
+    """After Penger locked the laptop because the phone left, suspend it if you stay away.
+
+    Only an auto-lock starts the countdown, never a lock you did yourself. It is cancelled when the
+    screen is unlocked or the phone comes near again, and it suspends only if the phone is still
+    away at that moment and nothing is busy (a meeting). Off unless the user switched it on.
+    """
+
+    def __init__(self, presence, is_locked, suspend, minutes, busy=lambda: False, log=lambda *_: None):
+        self._presence, self._is_locked, self._suspend = presence, is_locked, suspend
+        self._minutes, self._busy, self._log = minutes, busy, log
+        self.locked_at = None
+
+    def autolocked(self, now=None):
+        if self._minutes() is not None:
+            self.locked_at = time.monotonic() if now is None else now
+
+    def tick(self, now=None):
+        """Call about once a second. Returns "suspended" if it suspended this tick."""
+        if self.locked_at is None:
+            return None
+        now = time.monotonic() if now is None else now
+        minutes = self._minutes()
+        snap = self._presence()
+        if minutes is None or snap is None or snap.get("state") == "near" or not self._is_locked():
+            self.locked_at = None  # switched off, or you are back
+            return None
+        if now - self.locked_at < minutes * 60 or snap.get("state") != "away" or self._busy():
+            return None
+        self.locked_at = None
+        self._log(f"suspending: phone still away {minutes} min after locking")
+        self._suspend()
+        return "suspended"
+
+
+def suspend_minutes(flag):
+    """The suspend-on flag file: absent = off; it may hold the minutes to wait."""
+    try:
+        text = flag.read_text().strip()
+    except OSError:
+        return None
+    try:
+        return max(1, min(240, int(text)))
+    except ValueError:
+        return SUSPEND_AFTER_MINUTES
+
+
+def suspend_now():
+    """Ask logind to suspend. Allowed for the active session's user without a password on most systems."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+    Gio.bus_get_sync(Gio.BusType.SYSTEM).call_sync(
+        "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Suspend",
+        GLib.Variant("(b)", (False,)), None, Gio.DBusCallFlags.NONE, 10000, None)

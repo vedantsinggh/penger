@@ -87,3 +87,15 @@ full notification, since you open it yourself.
 
 The laptop learns the network's name from NetworkManager, which tells it when the connection
 changes; the marks are kept in `~/.config/penger/places.json`.
+
+## Suspend when you stay away
+
+Off by default. With **Lock when my phone walks away** on, switch on **Suspend when I stay away**
+in **Settings → Phone proximity**, or run `penger suspend on` (`penger suspend 30` waits 30
+minutes; the default is 15).
+
+The wait starts only when Penger locked the laptop because the phone left, never when you locked
+it yourself. It is cancelled when you unlock or the phone comes near again, and the laptop only
+suspends if the phone is still away at the end and no meeting is going on. Suspending goes through
+logind (`org.freedesktop.login1.Manager.Suspend`), which most systems allow without a password for
+the person at the computer.

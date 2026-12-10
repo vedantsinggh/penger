@@ -113,6 +113,9 @@ class SettingsPage(Page):
         self._unlock_key.add_suffix(self._remove_key)
         for row in (self._listen, self._presence, self._autolock, self._unlock, self._unlock_key):
             proximity.add(row)
+        from .focus_settings import FocusSettings  # quiet and focus, places, suspend
+        self._focus = FocusSettings(self)
+        self._focus.add_suspend_rows(proximity)
 
         # ---- internet ----------------------------------------------------------------
         internet = Adw.PreferencesGroup(title="Internet",

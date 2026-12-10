@@ -24,6 +24,7 @@ CLI command: penger
   penger dnd-sync [on|off]          keep Do Not Disturb in step on the phone and the laptop (default on)
   penger desk [on|off]              phone quiet while you work beside it; notifications show here (default on)
   penger meeting [on|off]           phone quiet while the camera or microphone is in use (default off)
+  penger suspend [on|off|<minutes>] suspend when the phone stays away after auto-lock (default off, 15 min)
   penger place [home|trusted|public|forget]
                                     mark the current Wi-Fi network; public locks sooner and hides content
   penger call <number>              dial a number from the phone
@@ -1667,10 +1668,17 @@ def autolock_loop():
         is_locked=penger_lock.screen_is_locked, idle_seconds=penger_lock.idle_seconds, lock=penger_lock.lock_screen,
         log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True),
         lock_after=lambda: PLACES.lock_after(penger_lock.LOCK_AFTER) if PLACES else penger_lock.LOCK_AFTER)
+    sleeper = penger_lock.WalkAwaySuspend(
+        presence=lambda: PRESENCE.snapshot() if PRESENCE else None, is_locked=penger_lock.screen_is_locked,
+        suspend=penger_lock.suspend_now, minutes=lambda: penger_lock.suspend_minutes(CONF / "suspend-on"),
+        busy=lambda: FOCUS is not None and FOCUS.in_meeting(),
+        log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True))
     while True:
         if autolock_enabled():
             try:
-                guard.tick()
+                if guard.tick() == "locked":
+                    sleeper.autolocked()
+                sleeper.tick()
             except Exception as e:  # never let a hiccup kill the loop
                 print(f"autolock error: {e}", file=sys.stderr, flush=True)
         else:

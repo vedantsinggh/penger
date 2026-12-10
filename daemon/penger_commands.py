@@ -11,6 +11,24 @@ from pathlib import Path
 CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "penger"
 
 
+def suspend(args, report):
+    """`penger suspend [on|off|<minutes>]`: suspend after the phone walked away (off by default)."""
+    import penger_lock
+    flag = CONF / "suspend-on"
+    CONF.mkdir(parents=True, exist_ok=True)
+    if args and args[0] == "on":
+        flag.write_text(str(penger_lock.suspend_minutes(flag) or penger_lock.SUSPEND_AFTER_MINUTES))
+    elif args and args[0] == "off":
+        flag.unlink(missing_ok=True)
+    elif args and args[0].isdigit() and 1 <= int(args[0]) <= 240:
+        flag.write_text(args[0])
+    elif args:
+        sys.exit("usage: penger suspend [on|off|<minutes 1-240>]")
+    minutes = penger_lock.suspend_minutes(flag)
+    report(f"Suspending {minutes} minutes after the phone walked away is on (needs auto-lock)." if minutes
+           else "Suspending after the phone walked away is off.")
+
+
 def place(args, report):
     import penger_places
     penger_places.command(CONF)(args, report)
@@ -36,5 +54,6 @@ COMMANDS = {
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
     "place": place,
+    "suspend": suspend,
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
 }
