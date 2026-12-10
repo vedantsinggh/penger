@@ -1,0 +1,263 @@
+"""Settings: pairing, proximity lock and unlock, the hotspot request, the tray icon, and what this desktop supports.
+
+Only the laptop's own settings live here. The phone's switches are set in the phone app.
+"""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from gi.repository import Adw, Gio, GLib, Gtk
+
+from . import client
+from .common import CONF, Page, escape, flag_row
+
+DAEMON_DIR = Path(__file__).resolve().parent.parent
+TRAY = DAEMON_DIR / "penger_tray.py"
+TRAY_BUS_NAME = "app.penger.Tray"  # penger_tray.BUS_NAME
+TRAY_QUIT_ID = 12                  # penger_tray.QUIT_ID: its "Hide Tray Icon" menu item
+AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "autostart" / "penger-tray.desktop"
+
+
+def tray_running():
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        return bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                             GLib.Variant("(s)", (TRAY_BUS_NAME,)), GLib.VariantType("(b)"),
+                             Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+    except GLib.Error:
+        return False
+
+
+def tray_supported():
+    """Is there a panel that shows tray icons (a StatusNotifierWatcher)?"""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        return bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                             GLib.Variant("(s)", ("org.kde.StatusNotifierWatcher",)), GLib.VariantType("(b)"),
+                             Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+    except GLib.Error:
+        return False
+
+
+def set_tray(on):
+    """Show or hide the tray icon now, and at every login."""
+    if on:
+        AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+        AUTOSTART.write_text(
+            "[Desktop Entry]\nType=Application\nName=Penger tray icon\n"
+            f"Exec={sys.executable} -I {TRAY}\nIcon=phone-symbolic\nNoDisplay=true\n"
+            "X-GNOME-Autostart-enabled=true\n")
+        if not tray_running():
+            subprocess.Popen([sys.executable, "-I", str(TRAY)], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    else:
+        AUTOSTART.unlink(missing_ok=True)
+        try:  # ask the tray to quit through its menu's Quit, by name
+            Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+                TRAY_BUS_NAME, "/MenuBar", "com.canonical.dbusmenu", "Event",
+                GLib.Variant("(isvu)", (TRAY_QUIT_ID, "clicked", GLib.Variant("s", ""), 0)), None,
+                Gio.DBusCallFlags.NONE, 1000, None)
+        except GLib.Error:
+            pass
+
+
+class SettingsPage(Page):
+    title = "Settings"
+    icon = "emblem-system-symbolic"
+
+    def build(self):
+        self._presence_busy = False
+        self._pair_dialog = None
+        self._was_connected = None
+        page = Adw.PreferencesPage()
+
+        # ---- phone -----------------------------------------------------------------
+        phone = Adw.PreferencesGroup(title="Phone")
+        self._pair_row = Adw.ActionRow(title="Not paired", subtitle="Pair your phone to use Penger.")
+        pair = Gtk.Button(label="Pair a Phone…", valign=Gtk.Align.CENTER)
+        pair.connect("clicked", lambda _b: self.show_pairing())
+        self._pair_row.add_suffix(pair)
+        phone.add(self._pair_row)
+        forget = Adw.ActionRow(title="Forget this phone",
+                               subtitle="The paired phone stops working with this laptop until it pairs again.")
+        forget_button = Gtk.Button(label="Forget…", valign=Gtk.Align.CENTER, css_classes=["destructive-action"])
+        forget_button.connect("clicked", self._confirm_forget)
+        forget.add_suffix(forget_button)
+        phone.add(forget)
+
+        # ---- proximity ---------------------------------------------------------------
+        proximity = Adw.PreferencesGroup(
+            title="Phone proximity",
+            description="Needs “Tell the laptop when I'm close” on in the phone app.")
+        self._listen = flag_row("Listen for my phone's Bluetooth beacon",
+                                "Always on while auto-lock or unlock is on.", "proximity-on", on_when_present=True)
+        self._presence = Adw.ActionRow(title="Where's my phone", subtitle="Not listening")
+        self._autolock = flag_row("Lock when my phone walks away",
+                                  "About 12 seconds after your phone is clearly out of range, and never while you "
+                                  "are using the laptop.", "autolock-on", on_when_present=True)
+        self._unlock = flag_row("Unlock with my phone",
+                                "Unlocks the screen when your phone is right next to the laptop, is itself "
+                                "unlocked, and proves it with a key kept in its secure hardware.",
+                                "unlock-on", on_when_present=True)
+        self._unlock_key = Adw.ActionRow(title="Phone unlock key")
+        self._remove_key = Gtk.Button(label="Remove", valign=Gtk.Align.CENTER)
+        self._remove_key.connect("clicked", self._remove_unlock_key)
+        self._unlock_key.add_suffix(self._remove_key)
+        for row in (self._listen, self._presence, self._autolock, self._unlock, self._unlock_key):
+            proximity.add(row)
+
+        # ---- internet ----------------------------------------------------------------
+        internet = Adw.PreferencesGroup(title="Internet",
+                                        description="Needs “Hotspot for the laptop” on in the phone app.")
+        self._hotspot = flag_row("Ask my phone for a hotspot when I'm offline",
+                                 "When the laptop has had no internet for a few seconds and your phone is close, the "
+                                 "phone offers a one-tap shortcut to its hotspot switch.",
+                                 "hotspot-on", on_when_present=True)
+        internet.add(self._hotspot)
+        test = Adw.ActionRow(title="Test the hotspot request", subtitle="Broadcasts for one minute, as if offline.")
+        test_button = Gtk.Button(label="Test", valign=Gtk.Align.CENTER)
+        test_button.connect("clicked", self._test_hotspot)
+        test.add_suffix(test_button)
+        internet.add(test)
+
+        # ---- this desktop ------------------------------------------------------------
+        system = Adw.PreferencesGroup(title="This desktop")
+        self._tray = Adw.SwitchRow(title="Show tray icon", subtitle="Quick actions from the panel, at every login.")
+        self._tray_handler = self._tray.connect("notify::active", lambda row, *_: set_tray(row.get_active()))
+        system.add(self._tray)
+        for row in self._capability_rows():
+            system.add(row)
+
+        for group in (phone, proximity, internet, system):
+            page.add(group)
+        self.widget = page
+
+    def _capability_rows(self):
+        sys.path.insert(0, str(DAEMON_DIR))
+        from desktop import get_desktop
+        caps = get_desktop().capabilities()
+
+        def row(title, subtitle, ok, yes="Supported", no="Unsupported"):
+            r = Adw.ActionRow(title=title, subtitle=escape(subtitle))
+            r.add_suffix(Gtk.Label(label=yes if ok else no, css_classes=["dim-label"]))
+            return r
+
+        return [
+            row("Desktop", f"Session: {caps.session_type.capitalize()}", True, yes=caps.desktop_name),
+            row("Clipboard sync", caps.clipboard_notes, caps.supports_clipboard_watch),
+            row("Auto-lock", caps.lock_notes, caps.supports_screen_lock),
+            row("Unlock", caps.unlock_notes, caps.supports_screen_unlock),
+            row("Idle time", caps.idle_notes, caps.supports_idle_detection),
+            row("File manager", f"{caps.file_manager_name}: {caps.file_manager_notes}" if caps.file_manager_name
+                else caps.file_manager_notes, caps.supports_file_manager_integration, no="Not available"),
+        ]
+
+    def shown(self):
+        for row in (self._listen, self._autolock, self._unlock, self._hotspot):
+            row.refresh()
+        self._refresh_unlock()
+        self._tray.handler_block(self._tray_handler)
+        self._tray.set_active(AUTOSTART.exists() or tray_running())
+        self._tray.handler_unblock(self._tray_handler)
+        supported = tray_supported()
+        self._tray.set_sensitive(supported)
+        if not supported:
+            self._tray.set_subtitle("This desktop's panel doesn't show tray icons.")
+
+    def _refresh_unlock(self):
+        has_key = (CONF / "unlock-key.der").exists()
+        self._unlock.set_sensitive(has_key)
+        self._unlock_key.set_subtitle("Registered" if has_key else
+                                      "None yet. Turn on “Let my phone unlock the laptop” in the phone app, "
+                                      "then accept the question that appears here.")
+        self._remove_key.set_visible(has_key)
+
+    # ---- live status -------------------------------------------------------------
+    def on_status(self, status):
+        connected = bool(status and status.get("phone_connected"))
+        if not status:
+            self._pair_row.set_title("Penger service isn't running")
+            self._pair_row.set_subtitle("Start it from the sidebar.")
+        elif status.get("paired"):
+            self._pair_row.set_title("Paired")
+            self._pair_row.set_subtitle(f"Connected from {status['phone_address']}" if connected
+                                        else "Not connected right now")
+        else:
+            self._pair_row.set_title("Not paired")
+            self._pair_row.set_subtitle("Pair your phone to use Penger.")
+        if self._pair_dialog is not None and connected and self._was_connected is False:
+            self._pair_dialog.close()  # the phone just connected: pairing worked
+            self.window.toast("Phone paired")
+        self._was_connected = connected
+        self._poll_presence()
+
+    def _poll_presence(self):
+        if self._presence_busy:
+            return
+        self._presence_busy = True
+
+        def done(info):
+            self._presence_busy = False
+            if isinstance(info, Exception) or not info.get("enabled"):
+                return self._presence.set_subtitle("Not listening")
+            if info.get("error"):
+                return self._presence.set_subtitle(escape(f"Bluetooth problem: {info['error']}"))
+            rssi = f"{info['rssi']:.0f} dBm" if info.get("rssi") is not None else "no recent signal"
+            self._presence.set_subtitle(escape(f"{info['state'].capitalize()} ({rssi})"))
+
+        client.run_async(client.presence, done)
+
+    # ---- actions -----------------------------------------------------------------
+    def show_pairing(self):
+        if self._pair_dialog is not None:
+            return
+
+        def closed():
+            self._pair_dialog = None
+
+        from .pairing import pair_dialog  # the QR library loads only when pairing
+        try:
+            self._pair_dialog = pair_dialog(on_closed=closed)
+        except Exception as e:  # no network address, or no certificate could be made
+            return self.window.toast(f"Couldn't make a pairing code: {e}")
+        self._pair_dialog.present(self.window)
+
+    def _confirm_forget(self, _button):
+        dialog = Adw.AlertDialog(
+            heading="Forget this phone?",
+            body="The paired phone will be refused until you pair it again, and its unlock key is removed.")
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("forget", "Forget")
+        dialog.set_response_appearance("forget", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_close_response("cancel")
+        dialog.connect("response", lambda _d, response: response == "forget" and self._forget())
+        dialog.present(self.window)
+
+    def _forget(self):
+        def work():
+            import penger_daemon
+            return penger_daemon.forget_phone()
+
+        def done(restarted):
+            if isinstance(restarted, Exception):
+                return self.window.toast(f"Couldn't forget the phone: {restarted}")
+            self.window.toast("Phone forgotten" if restarted else
+                              "Phone forgotten. Restart the Penger service for it to take effect.")
+            self._refresh_unlock()
+            self.window.refresh_status()
+
+        client.run_async(work, done)
+
+    def _remove_unlock_key(self, _button):
+        for name in ("unlock-key.der", "unlock-on"):
+            (CONF / name).unlink(missing_ok=True)
+        self._unlock.refresh()
+        self._refresh_unlock()
+        self.window.toast("Unlock key removed. Turn unlock off in the phone app too.")
+
+    def _test_hotspot(self, _button):
+        CONF.mkdir(parents=True, exist_ok=True)
+        (CONF / "hotspot-test").write_text(str(time.time() + 60))
+        self.window.toast("Broadcasting the hotspot request for a minute")

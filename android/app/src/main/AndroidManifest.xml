@@ -29,7 +29,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Ecoz">
+        android:theme="@style/Theme.Penger">
 
         <activity
             android:name=".MainActivity"
@@ -39,6 +39,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Notes and to-do lists, synced with the laptop -->
+        <activity
+            android:name=".NotesActivity"
+            android:exported="false"
+            android:label="Notes"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".ListenerService"
@@ -56,11 +63,11 @@
             </intent-filter>
         </service>
 
-        <!-- The Quick Settings tile: tap to turn ecoz on or off -->
+        <!-- The Quick Settings tile: tap to turn penger on or off -->
         <service
-            android:name=".EcozTileService"
+            android:name=".PengerTileService"
             android:exported="true"
-            android:icon="@drawable/ic_stat_ecoz"
+            android:icon="@drawable/ic_stat_penger"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -83,7 +90,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:theme="@style/Theme.Ecoz.Share" />
+            android:theme="@style/Theme.Penger.Share" />
 
         <!-- Share sheet target: "Send to laptop" -->
         <activity
@@ -92,7 +99,7 @@
             android:excludeFromRecents="true"
             android:label="@string/share_label"
             android:noHistory="true"
-            android:theme="@style/Theme.Ecoz.Share">
+            android:theme="@style/Theme.Penger.Share">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />

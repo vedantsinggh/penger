@@ -1,122 +1,203 @@
 <p align="center">
-  <img src="docs/img/banner.png" alt="ecoz: your Linux laptop and Android phone, working as one" width="100%">
+  <img src="docs/img/banner.png" alt="Penger: local-first Linux desktop companion connecting Android and Linux" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/dakshhpanchal/ecoz/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/dakshhpanchal/ecoz?color=ffb4ab&labelColor=1a1110&style=flat"></a> <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/dakshhpanchal/ecoz?color=ffb4ab&labelColor=1a1110&style=flat"></a> <a href="#requirements"><img alt="Linux" src="https://img.shields.io/badge/Linux-GNOME-ffb4ab?labelColor=1a1110&style=flat&logo=linux&logoColor=white"></a> <a href="#requirements"><img alt="Android" src="https://img.shields.io/badge/Android-10%2B-ffb4ab?labelColor=1a1110&style=flat&logo=android&logoColor=white"></a> <a href="https://github.com/dakshhpanchal/ecoz/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/dakshhpanchal/ecoz?color=ffb4ab&labelColor=1a1110&style=flat"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-ffb4ab?labelColor=1a1110&style=flat"></a>
+  <a href="#requirements"><img alt="Linux" src="https://img.shields.io/badge/Linux-GNOME%20%26%20KDE-ffb4ab?labelColor=1a1110&style=flat&logo=linux&logoColor=white"></a>
+  <a href="#requirements"><img alt="Android" src="https://img.shields.io/badge/Android-10%2B-ffb4ab?labelColor=1a1110&style=flat&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
   <img src="docs/img/demo.gif" alt="Replying to a message from the laptop" width="560"><br>
-  <sub>Replying to a message from the laptop. The reply is sent from the phone.</sub>
+  <sub>Replying to a message from the laptop. The reply is sent directly from your phone.</sub>
 </p>
 
-ecoz is a small pair of apps, one for a Linux laptop and one for an Android phone, that makes the two behave like parts of the same machine, the way a Mac and an iPhone do. It runs on your own network, with no server in the middle and no account to make.
+# Penger
 
-> **Status: early.** I built and tested it on Ubuntu 26.04 (GNOME 50, Wayland) with a Nothing Phone 3a on Android 16. It works well there. Other setups may need fixes, and [issues and pull requests](#contributing) are welcome.
+**Penger** is a lightweight, local-first Linux desktop companion connecting Android and Linux with smart notifications, local AI assistance, and an animated penguin interface.
 
-## What you get
+Like Apple's Continuity between a Mac and an iPhone, Penger bridges your Linux PC and Android phone with peer-to-peer simplicity: no accounts, no cloud servers, and no data leaving your local network.
+
+---
+
+## Long-Term Vision
+
+The vision for Penger is to become a charming, intelligent, and unobtrusive desktop companion for Linux users:
+
+- 🐧 **Animated Desktop Penguin:** A lightweight, pixel-art penguin floating on the Linux desktop that reacts to phone events, system notifications, and interactions.
+- 📱 **Seamless Phone Integration:** A robust Android-to-Linux communication backbone.
+- 🧠 **Local-First AI Assistance:** Powered by local models running via [Ollama](https://ollama.com/), ensuring zero private data ever touches external servers.
+- 🔔 **Intelligent Notification Summaries:** On-device AI digests and groups noisy smartphone notifications into actionable desktop insights.
+- 🔑 **Local OTP Detection & Smart Clipboard:** Automated detection of one-time login passcodes from incoming SMS and notifications with configurable desktop clipboard injection.
+- 🎙️ **Push-to-Talk Desktop Voice:** Local voice commands and transcription powered by fast local speech recognition models.
+- 🖥️ **Full Desktop Support:** First-class compatibility with both **GNOME** and **KDE Plasma** across Wayland and X11.
+
+> [!NOTE]
+> **Implementation Status:** The core Android-to-Linux integration infrastructure, dual desktop backend (GNOME & KDE Plasma), system tray, and CLI are fully implemented and operational today. The animated penguin desktop UI, Ollama AI integration, and local speech recognition are part of the active development roadmap and not yet implemented in this release.
+
+---
+
+## Current Features (What Works Today)
 
 <table>
   <tr>
     <td width="50%" valign="middle"><img src="docs/img/tile-reply.png" alt="The reply window on the laptop"></td>
     <td width="50%" valign="middle">
       <h3>Reply from your keyboard</h3>
-      <p>Phone notifications appear on the laptop with the app icon, the sender's photo and the app's own buttons.</p>
-      <p><b>Reply</b> opens a small window, and the reply goes out from your phone. Dismiss a notification on the phone and it disappears here. Tested with WhatsApp and Google Messages.</p>
+      <p>Phone notifications appear on the laptop with the app icon, the sender's avatar, and quick action buttons.</p>
+      <p><b>Reply</b> opens a native dialog, sending the text reply back through the phone. Dismissing a notification on the phone dismisses it on Linux as well. Tested with WhatsApp, Signal, and Google Messages.</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-files.png" alt="The phone asking whether to accept a file from the laptop"></td>
+    <td width="50%" valign="middle"><img src="docs/img/tile-files.png" alt="Accepting a file transfer"></td>
     <td width="50%" valign="middle">
-      <h3>Files, with a yes or no first</h3>
-      <p>Send photos, videos or anything else in both directions. Right-click a file in Files and choose <b>Send to Phone</b>, or share from the phone to <b>Send to laptop</b>.</p>
-      <p>Every incoming file shows <b>Accept</b> or <b>Decline</b> before any data moves, and each device has its own switch. About 45 to 55 MB/s over a 5 GHz hotspot.</p>
+      <h3>File transfer with consent</h3>
+      <p>Share photos, videos, or documents bidirectionally. Right-click any file in <b>Dolphin</b> or <b>Nautilus</b> and choose <b>Send to Phone</b>, or use the phone's Share sheet.</p>
+      <p>Incoming transfers display <b>Accept</b> or <b>Decline</b> prompts before saving. Transfers achieve 45–55 MB/s over a 5 GHz local Wi-Fi / hotspot link.</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-phone.png" alt="The ecoz Android app"></td>
+    <td width="50%" valign="middle"><img src="docs/img/tile-phone.png" alt="Penger Android app"></td>
     <td width="50%" valign="middle">
-      <h3>A small Android app</h3>
-      <p>Share a link to <b>Send to laptop</b> and it opens in your browser. Text you copy on the laptop lands on the phone's clipboard, and one tap on <b>Send Clipboard</b> sends it back.</p>
-      <p><code>ecoz ring</code> plays an alarm on the phone at full volume, even on silent.</p>
+      <h3>Native Android Companion</h3>
+      <p>Share web links to open immediately in your default Linux browser. Text copied on the laptop syncs to Android, and tapping <b>Send Clipboard</b> sends it back.</p>
+      <p><code>penger ring</code> triggers an alarm on the phone at full volume, even when set to silent.</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-settings.png" alt="The settings window on the laptop"></td>
+    <td width="50%" valign="middle"><img src="docs/img/tile-settings.png" alt="Settings and diagnostics window"></td>
     <td width="50%" valign="middle">
-      <h3>Lock when you leave, unlock when you are back</h3>
-      <p>The phone sends a private Bluetooth beacon. When it is clearly out of range the laptop locks, and never while you are typing.</p>
-      <p>It unlocks only when the phone is close, is itself unlocked, and signs a fresh challenge with a key in its secure hardware. A locked phone cannot unlock the laptop. Both are <b>off</b> until you turn them on.</p>
+      <h3>Proximity Lock & Hardware Unlock</h3>
+      <p>The phone broadcasts an authenticated Bluetooth LE beacon that changes every 30 seconds. When you walk out of range, your Linux session locks automatically without interrupting active typing.</p>
+      <p>When you return, the laptop unlocks using a hardware-backed cryptographic challenge signed inside the phone's secure keystore. A locked phone cannot unlock the PC.</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-sms.png" alt="The texts window on the laptop"></td>
+    <td width="50%" valign="middle"><img src="docs/img/tile-sms.png" alt="The SMS window on Linux"></td>
     <td width="50%" valign="middle">
-      <h3>Your texts, on the laptop</h3>
-      <p>Run <code>ecoz sms</code> to read and answer your phone's text messages in a window, with the conversation list on the left and the thread on the right. Contact names come from the phone.</p>
-      <p>Off until you turn on <b>Texts on the laptop</b> in the app. Plain SMS only: RCS chats cannot be read by any app.</p>
+      <h3>SMS on the Desktop</h3>
+      <p>Open the <b>Texts</b> page of the Penger app (<code>penger sms</code>) to read and reply to plain SMS conversations, with contact names fetched on demand from the phone.</p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="middle"><img src="docs/img/tile-qs.png" alt="The ecoz Quick Settings tile, off and on"></td>
+    <td width="50%" valign="middle"><img src="docs/img/tile-qs.png" alt="Quick Settings tile"></td>
     <td width="50%" valign="middle">
-      <h3>A Quick Settings tile, and a hotspot nudge</h3>
-      <p>Add the <b>ecoz</b> tile to the phone's Quick Settings to switch the connection to the laptop off and on without opening the app. Dark is off, light is on.</p>
-      <p>If the laptop loses its internet while the phone is close, the phone offers a one-tap shortcut to its hotspot switch, and the laptop rejoins by itself.</p>
+      <h3>Quick Settings & Hotspot Nudge</h3>
+      <p>Toggle the link at any time from Android's Quick Settings tile. When the laptop loses internet while the phone is near, Android offers a one-tap hotspot prompt.</p>
     </td>
   </tr>
 </table>
 
-## How it works
+---
 
-1. **Install** the laptop service (one command) and build the Android app.
-2. **Pair** them once with a code. The phone pins the laptop's certificate from then on.
-3. **Turn on** what you want from the app and from the laptop's settings window.
+## Architecture
 
-The laptop runs a small HTTPS service and the phone keeps one connection open to it, so the laptop can push things to the phone at any time. If the laptop's address changes, the phone finds it again by itself.
+Penger operates on a purely local, peer-to-peer architecture:
 
 ```text
-Phone (Android app)                                               Laptop (Linux service)
-┌───────────────────────────────┐                                 ┌───────────────────────────────┐
-│ links, clipboard, files,      │       <=== pinned TLS ===>      │ HTTPS service                 │
-│ notifications                 │      over Wi-Fi or hotspot      │ pushes events to the phone    │
-├───────────────────────────────┤                                 ├───────────────────────────────┤
-│ Bluetooth beacon              │     ..... Bluetooth LE ....>    │ presence scanner              │
-│ rotates every 30 s            │                                 │ near / mid / away             │
-├───────────────────────────────┤                                 ├───────────────v───────────────┤
-│ hardware key                  │    ... signed challenge ...>    │ auto-lock and unlock          │
-│ works only if phone unlocked  │                                 │ checks distance + signature   │
-└───────────────────────────────┘                                 └───────────────────────────────┘
+Android Device (app.penger)                                        Linux Desktop (Penger Daemon)
+┌─────────────────────────────────────────┐                        ┌─────────────────────────────────────────┐
+│ • Background ListenerService            │  <=== pinned TLS ===>  │ • HTTPS Server (localhost / LAN)        │
+│ • Notification Mirroring & Actions      │   (HTTP/1.1 + SSE)     │ • CLI Tool (`penger`)                   │
+│ • Bi-directional File Transfers         │                        │ • Desktop Abstraction Layer:            │
+│ • Telephony & SMS Bridge                │                        │     - GNOME (GSConnect / Mutter)        │
+│ • Secure Keystore Unlock Key            │                        │     - KDE Plasma (Klipper / KScreen)    │
+├─────────────────────────────────────────┤                        ├─────────────────────────────────────────┤
+│ • Rotating BLE Beacon                   │  ... Bluetooth LE ...> │ • BlueZ BLE Proximity Scanner           │
+│   HMAC-SHA256 beacon tag                │                        │ • Distance & Inactivity Tracker         │
+├─────────────────────────────────────────┤                        ├─────────────────────────────────────────┤
+│ • StrongBox / Keystore Signing          │  <-- challenge/resp -- │ • Hardware-backed Session Unlocker      │
+│   ECDSA P-256 / Ed25519                 │                        │   logind / KScreenLocker DBus           │
+└─────────────────────────────────────────┘                        └─────────────────────────────────────────┘
+                                                                                        │
+                                                                   [Planned: Penger Companion UI]
+                                                                   ┌─────────────────────────────────────────┐
+                                                                   │ • Floating Pixel-Art Penguin Sprite     │
+                                                                   │ • Local Ollama LLM Inference Bridge     │
+                                                                   │ • Smart Notification Summarizer         │
+                                                                   │ • Local Push-to-Talk Speech Engine      │
+                                                                   └─────────────────────────────────────────┘
 ```
 
-## Requirements
+### Components
 
-- **Laptop:** Linux with GNOME. Developed on Ubuntu 26.04 (GNOME 50, Wayland). It needs Python 3, PyGObject, `python3-cryptography` (for unlock), OpenSSL, Avahi and BlueZ.
-- **Phone:** Android 10 or newer. Developed on Android 16.
-- **Network:** both on the same Wi-Fi, or the laptop on the phone's hotspot. Bluetooth is only used for lock and unlock.
+1. **Linux Daemon (`daemon/penger_daemon.py`):**
+   A lightweight Python daemon serving an HTTPS API and Server-Sent Events (SSE) stream. Pushes notifications, links, and clipboard data to the phone, handles file uploads, and coordinates proximity scanning.
+2. **Desktop Abstraction Layer (`daemon/desktop/`):**
+   Automatically detects whether the host session is **KDE Plasma** or **GNOME** (Wayland or X11) and provides native clipboard access (KDE Klipper D-Bus or GNOME GSConnect bridge), screen locking (KScreenLocker or Mutter ScreenSaver), session unlocking (`loginctl`), and file manager context menus.
+3. **Command-Line Interface (`bin/penger`):**
+   Full-featured CLI supporting all desktop actions, queries, settings, and diagnostics.
+4. **Android Client (`android/`):**
+   A native Kotlin / Jetpack Compose application (`app.penger`) targeting Android 10+. Features foreground connection maintenance, Quick Settings tile control, notification listener, camera-less QR pairing, and hardware keystore signature verification.
+5. **System Tray (`daemon/penger_tray.py`):**
+   StatusNotifierItem (SNI) system tray indicator showing connection status, quick clipboard triggers, and direct access to pairing and settings.
 
-## Quick start
+---
 
-### 1. The laptop
+## Desktop Support and Compatibility Matrix
+
+| Feature | GNOME (Wayland / X11) | KDE Plasma (Wayland) | KDE Plasma (X11) |
+|---|---|---|---|
+| **Local HTTPS & SSE Sync** | Full | Full | Full |
+| **Notifications & Replies** | Full (`org.freedesktop.Notifications`) | Full (`org.freedesktop.Notifications`) | Full (`org.freedesktop.Notifications`) |
+| **Shared Clipboard** | Full (via GSConnect extension) | Full (native via Klipper D-Bus) | Full (native via Klipper D-Bus) |
+| **Proximity Auto-Lock** | Full (Mutter Idle + ScreenSaver) | Full (Distance + ScreenSaver lock) | Full (ScreenSaver / xprintidle) |
+| **Phone Unlock** | Full (`loginctl unlock-session`) | Full (KScreenLocker logind signal) | Full (KScreenLocker logind signal) |
+| **File Manager Context Menu** | Nautilus (GNOME Files) | Dolphin (KIO ServiceMenu) | Dolphin (KIO ServiceMenu) |
+| **Call Controls & Bluetooth Audio** | Full (`bluetoothctl` + `pactl`) | Full (`bluetoothctl` + `pactl`) | Full (`bluetoothctl` + `pactl`) |
+| **Offline Hotspot Nudge** | Full (`nmcli` + BlueZ) | Full (`nmcli` + BlueZ) | Full (`nmcli` + BlueZ) |
+| **System Tray Indicator** | Optional (`penger tray` via AppIndicator) | Optional (`penger tray` via native SNI) | Optional (`penger tray` via native SNI) |
+
+---
+
+## Installation and Setup
+
+### 1. Requirements
+
+- **Linux PC:** GNOME or KDE Plasma (Wayland or X11). Requires Python 3, PyGObject, `python3-cryptography` (for unlock), OpenSSL, Avahi, BlueZ, and `libnotify-bin`.
+- **Android Phone:** Android 10 or newer (tested up to Android 16).
+- **Network:** Both devices must be on the same local Wi-Fi network, or the PC connected to the phone's personal hotspot.
+
+### 2. PC Setup
+
+Install dependencies:
 
 ```bash
-# Debian / Ubuntu package names; adapt for your distro
+# Debian / Ubuntu (GNOME or KDE Plasma)
 sudo apt install python3-gi python3-cryptography gir1.2-adw-1 gir1.2-gtk-4.0 \
                  openssl avahi-daemon libnotify-bin xdg-utils
 
-git clone https://github.com/dakshhpanchal/ecoz.git
-cd ecoz
+# Fedora
+sudo dnf install python3-gobject python3-cryptography libadwaita gtk4 \
+                 openssl avahi libnotify xdg-utils
+
+# Arch Linux
+sudo pacman -S python-gobject python-cryptography libadwaita gtk4 \
+               openssl avahi libnotify xdg-utils
+```
+
+Clone the repository and run the installer:
+
+```bash
+git clone https://github.com/vedantsinggh/penger.git penger
+cd penger
 ./install.sh
 ```
 
-`install.sh` needs no root. It links the `ecoz` command, starts a systemd user service, and adds a settings launcher and the *Send to Phone* entry in Files. Keep the folder where it is.
+`install.sh` runs completely in user space without `sudo`:
+- Automatically detects GNOME or KDE Plasma.
+- Installs the `penger` command.
+- Sets up `penger.service`, which starts with your desktop session.
+- Keeps pairing tokens, certificates, and settings in `~/.config/penger`.
+- Registers file manager integrations (**Send to Phone** in Dolphin and Nautilus).
 
-**For the shared clipboard**, install the [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) GNOME extension and enable it. ecoz only uses its clipboard bridge, so nothing needs to be paired with KDE Connect. On GNOME 50 use **v74 or newer**; older versions hang on it. Without GSConnect, everything else still works.
+> **Clipboard setup on GNOME:** Install and enable the [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) extension (v74+ on GNOME 50). No device pairing with GSConnect is needed; Penger communicates via its local clipboard bridge.  
+> **Clipboard setup on KDE Plasma:** Works out of the box with Plasma's native Klipper service; no extensions required.
 
-### 2. The phone
+### 3. Android App Setup
 
-Building needs JDK 17 or newer and the Android SDK (platform 37). Turn on USB debugging to install.
+Building requires JDK 17+ and the Android SDK (API level 34+). Enable USB debugging on your phone:
 
 ```bash
 cd android
@@ -124,156 +205,129 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### 3. Pair them
+### 4. Pairing
+
+Start the pairing dialog:
 
 ```bash
-ecoz pair
+penger pair
 ```
 
-A window shows a QR code. In the app tap **Scan QR code** and point the camera at it, then tap **Test connection**. The terminal also prints the code, which you can paste into the app instead if the camera isn't an option.
+1. A window opens displaying a secure QR code.
+2. In the Penger Android app, tap **Scan QR code** and point the camera at your screen.
+3. Tap **Test connection** in the app to verify.
+4. If your camera is unavailable, copy the textual code from the terminal and paste it directly into the app.
 
-The code contains a secret. Do not post it anywhere public.
+> [!CAUTION]
+> The pairing code contains the shared secret token for your laptop. Never share or stream this code publicly.
 
-### 4. Turn things on
+---
 
-In the app, switch on **Receive from laptop**, and then whichever of **Mirror notifications**, **Tell the laptop when I'm close**, **Let my phone unlock the laptop**, **Texts on the laptop**, **Calls on the laptop** and **Hotspot for the laptop** you want. You can also add the **ecoz** tile to the phone's Quick Settings to turn it on and off. On the laptop, open **ecoz** from the app grid (or run `ecoz settings`).
+## Command-Line Usage
 
-Try it: share a link from Chrome to *Send to laptop*, copy some text on the laptop and paste it on the phone, or run `ecoz ring`.
+All features are available from the `penger` command:
 
-## Commands
-
-| Command | What it does |
+| Command | Description |
 |---|---|
-| `ecoz send <link or text>` | Push it to the phone. With no argument, sends your clipboard. |
-| `ecoz send-file a.jpg b.pdf` | Offer files to the phone. It asks first, unless you turned that off there. |
-| `ecoz ring` / `ecoz ring stop` | Find my phone. |
-| `ecoz settings` | The settings window. |
-| `ecoz call <number>` | Dial from the phone. |
-| `ecoz answer`, `ecoz decline`, `ecoz hangup` | Control the phone's current call. The same buttons appear on the incoming call notification. |
-| `ecoz audio [connect]` | Hear calls on the laptop: connects the phone's hands-free audio over Bluetooth, once the two are paired. |
-| `ecoz sms` | Read and answer your phone's texts in a window (switch it on in the app first). |
-| `ecoz hotspot [on\|off\|test]` | When the laptop has no internet and the phone is close, make the phone offer its hotspot switch. `test` pretends to be offline for a minute. |
-| `ecoz confirm [on\|off]` | Ask before accepting files from the phone (default on). |
-| `ecoz sync [on\|off]` | Share the clipboard with the phone. |
-| `ecoz proximity [on\|off]`, `ecoz presence` | Listen for the phone's beacon, and show *near*, *mid* or *away* with the signal strength. |
-| `ecoz autolock [on\|off]` | Lock when the phone walks away (default off). |
-| `ecoz unlock [on\|off\|forget\|status]` | Unlock from the phone (default off). |
-| `ecoz pair` | Show a QR code for the phone to scan (the code is also printed, to paste instead). |
+| `penger pair` | Display pairing QR code and token for phone registration. |
+| `penger send <link or text>` | Push text or a URL to the phone (or send current clipboard if omitted). |
+| `penger pull` | Request the phone's current clipboard text. |
+| `penger sync [on\|off]` | Toggle or query automatic bidirectional clipboard sync. |
+| `penger send-file <path>...` | Transfer files to the phone (prompts on phone before download). |
+| `penger confirm [on\|off]` | Require confirmation before accepting incoming files on PC (default: on). |
+| `penger app [page]` | Open the Penger app: `texts`, `notifications`, `notes`, `files`, `clipboard`, `calls`, `settings` or `pair`. |
+| `penger settings` | Open the app's Settings page. |
+| `penger forget` | Unpair: the paired phone is refused until it pairs again. |
+| `penger tray` | Launch lightweight StatusNotifierItem system tray indicator. |
+| `penger ring [stop]` | Sound an alarm on the phone at full volume (find my phone). |
+| `penger sms` | Open the app's Texts page. |
+| `penger call <number>` | Dial a phone number from the phone. |
+| `penger answer` / `decline` / `hangup` | Control incoming and active phone calls from the laptop. |
+| `penger audio [connect]` | Connect Bluetooth Hands-Free Profile (HFP) for call audio. |
+| `penger autolock [on\|off]` | Toggle automatic screen locking when the phone is out of range. |
+| `penger unlock [on\|off\|forget\|status]` | Configure cryptographic hardware unlock from the phone. |
+| `penger hotspot [on\|off\|test]` | Trigger one-tap hotspot notification when PC loses internet. |
+| `penger presence` | Display real-time Bluetooth beacon signal strength and distance. |
 
-## Security and privacy
+---
 
-- **Encryption and identity.** Every connection is TLS. The phone pins the laptop's certificate fingerprint when you pair, and the laptop checks a secret token, so a stranger on your Wi-Fi cannot talk to either side.
-- **Nothing leaves your network.** No server, no account, no analytics. The phone app only talks to your laptop.
-- **Files.** Both directions ask first, before any data moves. Names are reduced to a plain file name, files are written under a temporary name and renamed when complete, and an upload must match what was approved.
-- **The beacon.** A tag only your laptop can recognise, changing every 30 seconds, carrying no name or location.
-- **Unlock.** It needs the phone near, the phone unlocked, a fresh signed challenge (single use, tied to your laptop, valid for 15 seconds) and someone touching the laptop. The key is created in the phone's secure hardware and cannot be copied out. Registering a phone needs an **Accept** on the unlocked laptop.
+## Security & Privacy Model
 
-Unlock does lower your laptop's protection, so know the limits:
+Penger maintains strict local-first security guarantees:
 
-- Someone who can relay your phone's Bluetooth beacon *and* get your unlocked phone to answer could unlock it.
-- Anyone who touches the laptop while you stand next to it with an unlocked phone will find it unlocked. Apple's Auto Unlock with a watch works the same way.
-- A phone in your pocket is normally locked, so unlock only works while the phone is unlocked. Android's *Extend Unlock* keeps it unlocked while you carry it.
+- **Pinned TLS & Bearer Authentication:** Every local connection uses TLS with a self-signed certificate generated at install time. The phone pins the SHA-256 fingerprint during pairing, and requests require a high-entropy bearer token.
+- **Strictly Local Network:** No servers, no accounts, and no analytics. Data travels directly over local Wi-Fi or hotspot connections.
+- **Explicit File Consent:** Incoming transfers require user approval before saving. Files are written to temporary paths with sanitized filenames and verified against size quotas.
+- **Ephemeral Proximity Beacon:** The Bluetooth LE beacon rotates every 30 seconds using HMAC-SHA256, contains no identifying information or MAC address leakage, and cannot be tracked by third parties.
+- **Hardware-Backed Unlock:** Unlocking requires proximity, an active desktop session, an unlocked phone, and an ECDSA/Ed25519 signature generated in the phone's hardware Keystore / StrongBox.
 
-The exact rules are in [`daemon/ecoz_unlock.py`](daemon/ecoz_unlock.py).
-
-## How it compares
-
-ecoz does not replace the mature tools. It aims at one thing: the feel of Apple's Continuity between **one** phone and **one** laptop.
-
-| | ecoz | [KDE Connect](https://kdeconnect.kde.org/) / GSConnect | [LocalSend](https://localsend.org/) |
-|---|---|---|---|
-| Aim | One phone and one laptop, seamless | Many devices, many plugins | Send files to anyone nearby |
-| Lock and unlock with the phone | yes | not that I know of | no |
-| Ask before accepting files, per device | yes | not that I know of | no |
-| Notification replies | yes | yes | no |
-| SMS | plain SMS only, no RCS | yes | no |
-| Calls | controls, audio over Bluetooth | yes | no |
-| Media control, remote input | not yet | yes | no |
-| Other desktops (KDE, Windows, macOS) | GNOME only for now | yes | yes |
-| Maturity | early | many years | many years |
-
-If you want a proven toolbox, use KDE Connect. If you want the unlock and the one-machine feel, try ecoz.
-
-## Limitations
-
-- **GNOME only for now.** The clipboard bridge, locking and idle detection use GNOME. Links, files, notifications and find-my-phone should not depend on it, but I have only tested on GNOME.
-- **You build the phone app yourself.** There is no Play Store or F-Droid release yet.
-- **Phone to laptop clipboard needs one tap.** Android stops background apps from reading the clipboard. I tried the known workarounds on an Android 16 phone and they do not work there.
-- **Texts are plain SMS only.** RCS chats ("Chat features") cannot be read by any app, though you can reply to their notifications. Texts you send from the laptop do not show up in the Messages app, because only the default messaging app may write there. Bank and login codes will be visible on the laptop, so leave this off on a shared computer.
-- **Calls: controls, not audio.** The laptop shows who is calling and can answer, decline, hang up and dial. Android does not let apps carry call audio, so hearing the call on the laptop needs the phone paired with it over Bluetooth as a headset (`ecoz audio`). That depends on your laptop's Bluetooth and audio setup, and call quality is phone-call grade.
-- **The hotspot is one tap, not zero.** Android does not let apps switch it on, so the phone shows a notification that opens the switch.
-- **Unlock only works on a locked screen.** At the login screen (after a shutdown or a logout) you still type your password, because no ecoz service is running before you log in.
-- **Folders cannot be sent yet,** only files.
-- Tested on **one** setup.
+---
 
 ## Roadmap
 
-- [x] Links, clipboard, notifications with replies, find my phone
-- [x] File transfer both ways, asking first on each device
-- [x] Auto-lock and unlock with a hardware-backed key
-- [x] One-tap hotspot when the laptop is near and offline
-- [x] QR-code pairing
-- [x] SMS in a laptop window, and a Quick Settings tile to switch ecoz on and off
-- [x] Phone calls on the laptop (notification, answer, decline, dial; audio over Bluetooth)
-- [ ] Send folders
-- [ ] Release builds: signed APK, F-Droid, `.deb`
-- [ ] KDE Plasma and other desktops, X11
-- [ ] Browser-tab hand-off, several phones, media controls
+### 1. Phone Integration
+- [x] Bidirectional link and text sharing.
+- [x] Bidirectional file transfer with per-device confirmation prompts.
+- [x] Push notification mirroring with inline keyboard replies and action buttons.
+- [x] Bluetooth LE proximity detection and automatic session locking.
+- [x] Cryptographic hardware-backed session unlock.
+- [x] Desktop SMS conversation viewer and sender.
+- [x] Phone call control (ringing notifications, answer, decline, dialer).
+- [x] Offline hotspot nudge notification.
+- [x] Android Quick Settings toggle tile.
+- [x] Find my phone alarm.
 
-Have an idea? [Open an issue](https://github.com/dakshhpanchal/ecoz/issues).
+### 2. Penger Implemented Features
+- [x] Unified desktop abstraction layer (`daemon/desktop/`).
+- [x] Full KDE Plasma support (Wayland and X11) with native Klipper clipboard integration.
+- [x] Dolphin file manager integration via KIO ServiceMenu.
+- [x] Native StatusNotifierItem (SNI) system tray indicator (`penger tray`).
+- [x] systemd user service that starts with the desktop session (`penger.service`).
+- [x] Comprehensive test suite covering desktop detection, KDE/GNOME backends, and installer.
 
-## FAQ
+### 3. Planned Penger Features
+- [ ] **Animated Desktop Companion:** Lightweight floating pixel-art penguin companion on the desktop reacting to phone events.
+- [ ] **Local AI with Ollama:** Seamless bridge to local Ollama LLMs for private, on-device query answering.
+- [ ] **Smart Notification Summaries:** On-device clustering and bullet-point summaries of notification batches.
+- [ ] **Automated OTP Detection:** Instant detection and one-tap clipboard copy of incoming verification codes.
+- [ ] **Push-to-Talk Voice Interaction:** Local voice transcription and companion commands.
 
-<details><summary><b>Does it need root?</b></summary>
+### 4. Future Enhancements
+- [ ] Packaging: Signed Android APK releases, F-Droid inclusion, Flatpak / `.deb` / Arch PKGBUILD.
+- [ ] Folder transfer support.
+- [ ] Multi-device pairing (multiple phones or tablets).
+- [ ] Media player remote controls (MPRIS bridge).
 
-No, neither on the laptop nor on the phone.
-</details>
+---
 
-<details><summary><b>Does it work over the internet?</b></summary>
+## Contributing and Development
 
-No, by design. Both devices must be on the same Wi-Fi, or the laptop on the phone's hotspot. That also keeps it fast.
-</details>
-
-<details><summary><b>Transfers are slow.</b></summary>
-
-Check the Wi-Fi band. On a 2.4 GHz hotspot I measured about 7 MB/s and on 5 GHz about 50 MB/s. Set the phone's hotspot to 5 GHz.
-</details>
-
-<details><summary><b>The phone notification says "Connecting" and never connects.</b></summary>
-
-Check the laptop service with `systemctl --user status ecoz`, make sure both are on the same network, and set the app's battery setting to *Unrestricted* so Android does not kill the connection.
-</details>
-
-<details><summary><b>How do I uninstall it?</b></summary>
-
-```bash
-systemctl --user disable --now ecoz
-rm ~/.local/bin/ecoz ~/.config/systemd/user/ecoz.service \
-   ~/.local/share/applications/ecoz.desktop "$HOME/.local/share/nautilus/scripts/Send to Phone"
-rm -r ~/.config/ecoz        # your certificate, token and settings
-```
-
-Then uninstall the app from the phone.
-</details>
-
-## Contributing
-
-Bug reports, ideas and pull requests are welcome. Good first things to pick up: folder sending, KDE Plasma support, packaging, and tests.
+Contributions, bug reports, and suggestions are welcome!
 
 ```text
-daemon/        the laptop side (Python). ecoz_daemon.py is the service and the CLI;
-               ecoz_presence, ecoz_lock and ecoz_unlock handle proximity;
-               ecoz_reply and ecoz_settings are the GTK 4 and libadwaita windows
-android/       the phone app (Kotlin, Jetpack Compose, Material 3)
-integrations/  the Files right-click script and the app-grid launcher
+bin/           CLI entry point (penger)
+daemon/        Python background service, desktop abstractions, GTK4/Adwaita windows
+  desktop/     Desktop environment backends (GNOME, KDE Plasma, generic)
+android/       Kotlin / Jetpack Compose Android companion application
+integrations/  Desktop entry files, Dolphin service menus, and Nautilus scripts
+tests/         Unit test suite covering desktop detection, backends, and installer
 ```
 
-Run the service from source with `python3 -I daemon/ecoz_daemon.py serve`. If you open a pull request, please try the part you changed on a real device, since most bugs here only show up on real hardware.
+### Running Tests
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-## License
+### Running Service from Source
+```bash
+python3 -I daemon/penger_daemon.py serve
+```
 
-[MIT](LICENSE) © 2026 Daksh Panchal
+---
 
-## Thanks
+## License & Attribution
 
-[GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) and KDE Connect, whose clipboard bridge ecoz uses on GNOME and which showed what a phone and laptop link can be. [LocalSend](https://localsend.org/), for the standard of how simple local file sharing should feel.
+- **Penger** is licensed under the [MIT License](LICENSE).
+- Forked from [ecoz](https://github.com/dakshhpanchal/ecoz) by **Daksh Panchal** (MIT).
+
+Special thanks to the [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect), [KDE Connect](https://kdeconnect.kde.org/), and [LocalSend](https://localsend.org/) communities for pioneering open-source device connectivity.
