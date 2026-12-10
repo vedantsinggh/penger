@@ -24,7 +24,7 @@ CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "penge
 REPO = Path(__file__).resolve().parent.parent
 BUS_NAME = "app.penger.Tray"  # owning it keeps a second tray icon from appearing
 QUIT_ID = 12                  # the app's Settings hides the tray by "clicking" this item
-POLL_SECONDS = 5
+POLL_SECONDS = 5             # only while the service is down: try its change feed again
 RING_SECONDS = 60             # the phone stops by itself after a minute
 
 # id, label, flag file, whether the file's presence means ON
@@ -267,18 +267,44 @@ class PengerTray:
             self.loop.quit()
 
     # ---- live status ------------------------------------------------------------------
-    def _poll(self):
-        def work():
-            try:
-                sys.path.insert(0, str(REPO / "daemon"))
-                from penger_ui import client
-                status = client.status()
-            except Exception:  # the service isn't running (or not yet)
-                status = None
-            GLib.idle_add(lambda: self.set_status(status) or False)
+    def refresh(self):
+        """Fetch the service's status on a short-lived thread and show it (the menu is about to open)."""
+        threading.Thread(target=self._fetch, daemon=True).start()
 
-        threading.Thread(target=work, daemon=True).start()
-        return True
+    def _fetch(self):
+        try:
+            sys.path.insert(0, str(REPO / "daemon"))
+            from penger_ui import client
+            status = client.status()
+        except Exception:  # the service isn't running (or not yet)
+            status = None
+        GLib.idle_add(lambda: self.set_status(status) or False)
+
+    def _follow(self):
+        """Hold the service's change feed open (/v1/status/follow) and fetch the status only when it moves.
+
+        The service writes a line when the connection, a call, the battery or the phone's distance
+        changes, and a blank one a minute otherwise, so the tray sleeps in between instead of asking
+        every few seconds. Menu-only lines (data used, live activities) are refreshed when the menu opens.
+        Only while the service is down does it try again every POLL_SECONDS.
+        """
+        import http.client
+        sys.path.insert(0, str(REPO / "daemon"))
+        import penger_statusbar
+        while True:
+            try:
+                conn, headers = penger_statusbar._connect(CONF, penger_statusbar.KEEPALIVE_SECONDS * 2)
+                conn.request("GET", "/v1/status/follow", headers=headers)
+                resp = conn.getresponse()
+                if resp.status != 200:
+                    raise OSError(f"status {resp.status}")
+                for raw in resp:
+                    if raw.strip():
+                        self._fetch()
+                raise OSError("closed")
+            except (OSError, ValueError, http.client.HTTPException):
+                GLib.idle_add(lambda: self.set_status(None) or False)
+                time.sleep(POLL_SECONDS)
 
     # ---- D-Bus: StatusNotifierItem ----------------------------------------------------
     def _sni_method_call(self, _conn, _sender, _path, _iface, method, _params, invocation):
@@ -341,9 +367,11 @@ class PengerTray:
         elif method == "AboutToShow":
             before = self.revision
             self._changed()  # the switches may have been changed in the app or with the CLI
+            self.refresh()  # data used and live activities aren't on the change feed
             invocation.return_value(GLib.Variant("(b)", (self.revision != before,)))
         elif method == "AboutToShowGroup":
             self._changed()
+            self.refresh()
             invocation.return_value(GLib.Variant("(aiai)", ([], [])))
 
     def _menu_get_property(self, _conn, _sender, _path, _iface, prop):
@@ -368,8 +396,7 @@ class PengerTray:
         except GLib.Error as e:
             print(f"penger tray: no panel to show the icon in ({e.message})", file=sys.stderr)
         self.loop = GLib.MainLoop()
-        self._poll()
-        GLib.timeout_add_seconds(POLL_SECONDS, self._poll)
+        threading.Thread(target=self._follow, daemon=True, name="status-follow").start()
         self.loop.run()
 
 
