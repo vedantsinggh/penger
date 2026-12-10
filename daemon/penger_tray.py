@@ -143,6 +143,17 @@ class PengerTray:
         from penger_battery import battery_line
         return battery_line(self.status.get("battery"))
 
+    def network_text(self):
+        """A line about the phone's hotspot (and data used on it), or None when it doesn't apply."""
+        net = (self.status or {}).get("network") or {}
+        if net.get("tethered"):
+            used = net.get("data_used")
+            if used is None:
+                return "On the phone's hotspot"
+            size = f"{used / 1e9:.2f} GB" if used >= 1e9 else f"{used / 1e6:.1f} MB"
+            return f"On the phone's hotspot: {size} used"
+        return None
+
     def ringing(self):
         return time.monotonic() < self._ringing_until
 
@@ -158,6 +169,7 @@ class PengerTray:
         menu = [
             item(1, self.status_text(), kind="label", enabled=False),
             *([item(7, battery, kind="label", enabled=False)] if (battery := self.battery_text()) else []),
+            *([item(3, self.network_text(), kind="label", enabled=False)] if self.network_text() else []),
             item(2, "Open Penger"),
             item(next(sep), "", kind="separator"),
             item(4, "Send Clipboard to Phone", enabled=running),

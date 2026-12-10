@@ -50,6 +50,13 @@ class TestTrayMenu(TrayCase):
         self.tray.set_status({"paired": True, "phone_connected": True, "phone_address": "10.0.0.7"})
         self.assertTrue(self.item("Ring My Phone")["enabled"])
 
+    def test_data_used_on_the_phones_hotspot(self):
+        self.tray.set_status({"paired": True, "phone_connected": True, "network": {"tethered": False}})
+        self.assertNotIn(3, [i["id"] for i in self.tray.items()])
+        self.tray.set_status({"paired": True, "phone_connected": True,
+                              "network": {"tethered": True, "data_used": 12_340_000}})
+        self.assertEqual(self.labels()[1], "On the phone's hotspot: 12.3 MB used")
+
     def test_hide_keeps_the_id_the_app_uses(self):
         self.assertEqual(self.item("Hide Tray Icon")["id"], penger_tray.QUIT_ID)
 

@@ -34,6 +34,7 @@ away.
 | **Battery** | Each device shows the other's battery: the app's sidebar and the tray on the laptop, the app and the Penger notification on the phone. The laptop tells you when the phone drops to 15% so you can plug it in, and the phone tells you when the laptop does. An optional reminder to unplug the phone at 80% helps its battery last. |
 | **Wi-Fi passwords** | Send a Wi-Fi network the laptop knows, password included, to the phone. The phone asks before saving it. See [Sharing Wi-Fi](docs/wifi-sharing.md). |
 | **Hotspot** | When the laptop loses internet and your phone is close, the phone offers a one-tap shortcut to its hotspot switch. Android doesn't let apps switch the hotspot on by themselves, so you still flip the switch; the laptop joins the moment it's on. Off by default: see [Connectivity](docs/connectivity.md#the-hotspot-request) to set it up. |
+| **Data saver** | On the phone's hotspot, the laptop marks the connection metered and pauses automatic updates, Flatpak update timers and Syncthing, then resumes them when it leaves. The app and tray show the data used. On by default: see [Connectivity](docs/connectivity.md#data-saver-on-the-phones-hotspot). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -164,6 +165,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger battery [alerts\|unplug] [on\|off]` | Both batteries; low-battery alerts (on by default) and the 80% unplug reminder (off) |
 | `penger wifi [share [ssid]]` | List saved Wi-Fi networks, or send one to the phone |
 | `penger hotspot network [<name>\|auto]` | Which saved Wi-Fi is the phone's hotspot (learned by itself) |
+| `penger datasaver [on\|off]` | Save the phone's data while on its hotspot |
 
 ---
 

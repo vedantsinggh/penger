@@ -98,3 +98,36 @@ Nothing is broadcast while the laptop is online, and nothing at all unless you s
 on. The beacon uses the same tagged format as the phone's proximity beacon: the tag is derived from
 the pairing secret and changes every 30 seconds, so only your phone recognises it and a bystander
 cannot follow it.
+
+## Data saver on the phone's hotspot
+
+While the laptop is on the phone's hotspot, Penger keeps background downloads from using up the
+phone's mobile data. It is on by default and only acts on the network Penger knows is the phone's
+hotspot (see above). Switch it off in the app's Settings (**Save data on my phone's hotspot**) or
+with `penger datasaver off`.
+
+When the laptop joins the hotspot, Penger:
+
+- **Marks the connection metered** in NetworkManager, once (`connection.metered yes`). GNOME
+  Software, KDE Discover and Flatpak already hold back updates on a metered connection. If you set
+  the connection to "not metered" yourself, Penger leaves it alone. To undo it, run
+  `nmcli connection modify "<hotspot name>" connection.metered unknown`.
+- **Pauses GNOME Software's automatic update downloads**, if they are on.
+- **Stops systemd user timers that download a lot**, if they are running: Flatpak's update timers,
+  plus any you list in `~/.config/penger/datasaver-timers`, one unit name per line (for example
+  `restic-backup.timer`).
+- **Pauses Syncthing**, if it runs on this laptop: each connected device that isn't paused already,
+  through Syncthing's local API (the key is read from Syncthing's own config and never logged).
+
+When the laptop leaves the hotspot, or you switch the data saver off, Penger resumes exactly what it
+paused, and nothing else. What is paused is written to `~/.config/penger/datasaver-state.json`
+first, so it is restored even if the service crashes or the laptop restarts.
+
+Everything works without root. System services, such as PackageKit's own background refresh or a
+system-wide timer, cannot be paused this way; most of them already skip metered connections.
+
+### Data used
+
+The app's Settings and the tray menu show how much data the laptop has used on the hotspot since it
+joined. Penger reads the interface's counters only when the app or tray asks, so counting costs
+nothing in between.

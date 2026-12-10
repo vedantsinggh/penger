@@ -5,7 +5,7 @@ Kept out of settings.py so the Internet group can grow without touching the page
 from gi.repository import Adw, Gtk
 
 from . import client
-from .common import CONF
+from .common import CONF, escape, flag_row, human_size
 
 
 class InternetRows:
@@ -22,8 +22,16 @@ class InternetRows:
         self._picker.set_model(self._model)
         self._handler = self._picker.connect("notify::selected", self._picked)
         group.add(self._picker)
+        self._saver = flag_row("Save data on my phone's hotspot",
+                               "Marks it metered and pauses automatic updates, Flatpak update timers and Syncthing "
+                               "while the laptop is on it. All resumed when it leaves.",
+                               "datasaver-off", on_when_present=False)
+        group.add(self._saver)
+        self._usage = Adw.ActionRow(title="On my phone's hotspot", visible=False)
+        group.add(self._usage)
 
     def shown(self):
+        self._saver.refresh()
         if self._loading:
             return
         self._loading = True
@@ -58,4 +66,12 @@ class InternetRows:
         penger_hotspot.remember(CONF, self._networks[index - 1][0] if 0 < index <= len(self._networks) else None)
 
     def on_status(self, status):
-        """The service's /v1/status (or None)."""
+        """The service's /v1/status (or None): shows the data used on the phone's hotspot this time."""
+        net = (status or {}).get("network") or {}
+        self._usage.set_visible(bool(net.get("tethered")))
+        if net.get("tethered"):
+            used = net.get("data_used")
+            parts = [f"{human_size(used)} used since joining" if used is not None else "Data used unknown"]
+            if net.get("datasaver_paused"):
+                parts.append("paused: " + ", ".join(net["datasaver_paused"]))
+            self._usage.set_subtitle(escape(". ".join(parts)))

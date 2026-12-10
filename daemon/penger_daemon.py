@@ -19,6 +19,7 @@ CLI command: penger
   penger hotspot [on|off|test]      call for a phone hotspot when the laptop has no internet (default off)
   penger hotspot network [<name>|auto]
                                     show or pick which saved Wi-Fi is the phone's hotspot
+  penger datasaver [on|off]         save the phone's data while on its hotspot (default on)
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -1663,9 +1664,11 @@ def start_network(token):
     """Follow NetworkManager for the hotspot request and auto-join (penger_network). Signal-driven, one thread."""
     global NETWORK
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import penger_datasaver
     import penger_network
-    NETWORK = penger_network.NetworkWatch(CONF, token, phone_address=HUB.address,
-                                          log=lambda msg: print(msg, file=sys.stderr, flush=True))
+    NETWORK = penger_network.NetworkWatch(
+        CONF, token, phone_address=HUB.address, log=lambda msg: print(msg, file=sys.stderr, flush=True),
+        features=[lambda w: penger_datasaver.DataSaver(CONF, w.nm, w.log)])
     NETWORK.start()
 
 
@@ -2087,6 +2090,9 @@ def main():
         wifi_command(sys.argv[2:])
     elif cmd == "hotspot":
         hotspot_setting(sys.argv[2:])
+    elif cmd == "datasaver":
+        flag_setting("Data saver on the phone's hotspot", CONF / "datasaver-off", sys.argv[2:],
+                     "penger_daemon.py datasaver")
     elif cmd == "call":
         call_command("dial", sys.argv[2:])
     elif cmd == "audio":
