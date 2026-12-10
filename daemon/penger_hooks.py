@@ -246,6 +246,7 @@ class PhoneEvents:
         self._lock = threading.Lock()
         self._call = None     # [number, name, answered_at or None]
         self._seen = collections.OrderedDict()  # notification key -> (title, text)
+        self.sms_keys = collections.OrderedDict()  # keys of notifications that were texts (for penger status)
 
     def emit(self, event, data):
         for listener in self.listeners:
@@ -256,6 +257,15 @@ class PhoneEvents:
         shared = data if content_allowed(self.conf) else {k: v for k, v in data.items() if k not in CONTENT_KEYS}
         self.dbus.emit(event, shared)
         self.hooks.fire(event, hook_env(event, shared))
+
+    def changed(self):
+        """Something the status bar shows changed, without being a hook event (a call answered, a
+        notification dismissed)."""
+        for listener in self.listeners:
+            try:
+                listener("changed", {})
+            except Exception as e:
+                self._log(f"hooks: listener failed: {e}")
 
     # ---- the daemon's inputs ------------------------------------------------------------
     def presence_tick(self, snap, connected, now=None):
@@ -281,6 +291,7 @@ class PhoneEvents:
                 call[2] = call[2] or now
             elif state == "ended":
                 self._call = None
+        self.changed()  # the status bar shows the call
         if state == "ringing":
             self.emit("call-ringing", {"number": number, "name": name})
         elif state == "ended" and call is not None:
@@ -299,6 +310,9 @@ class PhoneEvents:
             while len(self._seen) > self.MAX_SEEN:
                 self._seen.popitem(last=False)
         if sms:
+            self.sms_keys[key] = True
+            while len(self.sms_keys) > self.MAX_SEEN:
+                self.sms_keys.popitem(last=False)
             self.emit("sms", {"key": key, "name": title, "app": app, "text": text})
         self.emit("notification", {"key": key, "app": app, "package": package, "title": title, "text": text})
 

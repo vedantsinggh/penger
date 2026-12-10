@@ -60,7 +60,13 @@ def hooks(args, report):
     penger_hooks.cli(CONF, args, report)
 
 
+def status(args, _report):
+    import penger_statusbar
+    penger_statusbar.cli(CONF, args)
+
+
 COMMANDS = {
+    "status": status,
     "hooks": hooks,
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
     "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),

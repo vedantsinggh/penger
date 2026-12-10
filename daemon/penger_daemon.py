@@ -54,6 +54,8 @@ CLI command: penger
   penger live [on|off|allow|deny|clear]
                                     the phone's live activities (deliveries, rides, timers) here (default on)
   penger remote [on|off]            media remote both ways: control the phone's and the laptop's music (default on)
+  penger status [--json|--follow|--short]
+                                    the phone's status; --follow prints a JSON line per change (for Waybar)
   penger hooks [content [on|off]]   list your hook scripts; allow message text in them (default off)
   penger notif-action <key> <index> [text]
                                     press a button on a phone notification (text = reply)
@@ -96,6 +98,7 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "penger
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop import get_desktop
+import penger_statusbar  # noqa: E402  (penger status --follow: told about changes, never polls)
 
 
 
@@ -277,6 +280,7 @@ class Hub:
             queued, self._pending = self._pending, []
         for event in queued:
             self._deliver(event)
+        penger_statusbar.FEED.changed()
         if FOCUS is not None:
             FOCUS.phone_connected()  # the phone starts fresh: tell it whether to be quiet
         return q
@@ -285,6 +289,7 @@ class Hub:
         with self._lock:
             self._listeners.discard(q)
             self._addresses.pop(q, None)
+        penger_statusbar.FEED.changed()
         if FOCUS is not None:
             FOCUS.phone_disconnected()
         if not self.connected():
@@ -965,6 +970,7 @@ _CODES = None
 
 import penger_hooks  # noqa: E402  (stdlib only until an event needs D-Bus)
 EVENTS = penger_hooks.PhoneEvents(CONF, log=lambda msg: print(msg, file=sys.stderr, flush=True))
+EVENTS.listeners.append(penger_statusbar.FEED.changed)
 
 
 def login_codes():
@@ -1414,6 +1420,21 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authed():
                 return self._json(401, {"ok": False})
             return self._send_file(self.path[len("/v1/file/"):])
+        if self.path in ("/v1/status/bar", "/v1/status/follow"):  # penger status (see penger_statusbar)
+            if not self._authed():
+                return self._json(401, {"ok": False})
+            if not self._is_local():
+                return self._json(403, {"ok": False, "error": "local only"})
+            if self.path == "/v1/status/bar":
+                return self._json(200, {"ok": True, "bar": statusbar_snapshot()})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.end_headers()
+            try:
+                penger_statusbar.stream(self.wfile, statusbar_snapshot)
+            except OSError:  # the bar went away
+                pass
+            return
         if self.path not in ("/v1/ping", "/v1/events", "/v1/presence", "/v1/status", "/v1/notifications"):
             return self._json(404, {"ok": False})
         if not self._authed():
@@ -1444,6 +1465,7 @@ class Handler(BaseHTTPRequestHandler):
             key = str(msg["key"])[:300]
             if dismiss:
                 PHONE_NOTIFICATIONS.dismiss(key)
+                EVENTS.changed()
             else:
                 PHONE_NOTIFICATIONS.show(
                     key, str(msg.get("app", "Phone")), str(msg.get("title", "")), str(msg.get("text", "")),
@@ -1605,7 +1627,7 @@ class Handler(BaseHTTPRequestHandler):
 
 # Phone -> laptop endpoints whose logic lives in a feature module: path -> handler(msg) -> reply dict.
 FEATURE_POSTS = {
-    "/v1/battery": BATTERY.phone_report,
+    "/v1/battery": penger_statusbar.notifying(BATTERY.phone_report),
     "/v1/laptop/ring": RING.request,
     **REMOTE.posts(),
     "/v1/live": LIVE.report,
@@ -1672,6 +1694,14 @@ def status_snapshot():
             "battery": BATTERY.snapshot(HUB.connected()),
             "network": NETWORK.snapshot() if NETWORK else {}, "live": LIVE.snapshot(),
             **{name: field() for name, field in STATUS_HOOKS.items()}}
+
+
+def statusbar_snapshot():
+    """What `penger status` shows: counts and sender names, never message text."""
+    connected = HUB.connected()
+    return penger_statusbar.summary(
+        PAIRED_FLAG.exists(), connected, EVENTS.watch.near, BATTERY.snapshot(connected)["phone"], CALLS.snapshot(),
+        PHONE_NOTIFICATIONS.listed(), EVENTS.sms_keys)
 
 
 def restart_service():
