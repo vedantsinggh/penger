@@ -69,4 +69,7 @@ COMMANDS = {
     "walk-talk": switch("Moving a call back to the phone when you walk away", "walk-talk-off", False, "walk-talk"),
     "walk-talk-return": switch("Bringing the call back to the laptop when you return", "walk-talk-return-off",
                                False, "walk-talk-return"),
+    "welcome": switch("The “Welcome back” card after you were away", "welcome-off", False, "welcome"),
+    "welcome-ollama": switch("A one-line summary of missed texts from a local Ollama", "welcome-ollama-on", True,
+                             "welcome-ollama"),
 }

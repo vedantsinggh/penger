@@ -983,7 +983,8 @@ def watch_notification_actions():
             desktop_id, button_id = params.unpack()
             if not (OFFERS.action_invoked(desktop_id, button_id) or PROMPTS.action_invoked(desktop_id, button_id)
                     or CALLS.action_invoked(desktop_id, button_id) or RING.action_invoked(desktop_id, button_id)
-                    or login_codes().action_invoked(desktop_id, button_id)):
+                    or login_codes().action_invoked(desktop_id, button_id)
+                    or MOMENTS.action_invoked(desktop_id, button_id)):
                 PHONE_NOTIFICATIONS.action_invoked(desktop_id, button_id)  # a mirrored phone notification
 
         def on_closed(_bus, _sender, _path, _iface, _signal, params):
@@ -1435,6 +1436,8 @@ class Handler(BaseHTTPRequestHandler):
                     image=PhoneNotifications.save_image(msg.get("image")),
                     actions=msg.get("actions") if isinstance(msg.get("actions"), list) else (),
                     package=str(msg.get("package", ""))[:200], subtext=str(msg.get("subtext", ""))[:200])
+                MOMENTS.emit("notification", key=key, app=str(msg.get("app", "Phone"))[:80],
+                             package=str(msg.get("package", ""))[:200], title=str(msg.get("title", ""))[:200], text=str(msg.get("text", ""))[:500])  # welcome back
         except (ValueError, KeyError, TypeError):
             return self._json(400, {"ok": False, "error": "bad request"})
         except Exception as e:  # desktop notification service unavailable
@@ -1793,7 +1796,8 @@ def start_focus(context):
 def start_moments(context):
     """"Was that you?" and the other features that follow presence, lock and phone moments (penger_moments)."""
     MOMENT_FEATURES.update(penger_moments.start(
-        MOMENTS, context, CONF, HUB.publish, PHONE_NOTIFICATIONS._call, HUB.connected, get_desktop(), open_app))
+        MOMENTS, context, CONF, HUB.publish, PHONE_NOTIFICATIONS._call, HUB.connected, get_desktop(), open_app,
+        hide=lambda: PLACES is not None and PLACES.hide_content()))
 
 
 def serve():

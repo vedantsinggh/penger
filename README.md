@@ -45,6 +45,7 @@ away.
 | **Do Not Disturb in step** | Switch on Do Not Disturb on either device and the other goes quiet too. See [Quiet and focus](docs/focus.md). |
 | **Was that you?** | When the laptop is unlocked, or a wrong password is typed, while your phone is away from it, the phone asks you, with **Lock it now** and **It was me**. Needs proximity. See [Coming and going](docs/coming-and-going.md). |
 | **Walk and talk** | Get up during a call you hear through the laptop and the call moves back to the phone; sit down again and it comes back. See [Coming and going](docs/coming-and-going.md#walk-and-talk). |
+| **Welcome back** | Come back after a while and one card on the laptop sums up the texts, missed calls and notifications you missed, with **Open Texts** and **Call back**. Optionally one line about what the texts say, from a local Ollama (off by default). See [Coming and going](docs/coming-and-going.md#welcome-back). |
 
 <p align="center">
   <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
@@ -187,6 +188,8 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger was-that-you [on\|off]` | Ask on the phone when the laptop is unlocked while you're away (on by default) |
 | `penger walk-talk [on\|off]` | Move a call back to the phone when you walk away from the laptop (on by default) |
 | `penger walk-talk-return [on\|off]` | Bring the call back to the laptop when you return (on by default) |
+| `penger welcome [on\|off]` | The "Welcome back" card after you were away (on by default) |
+| `penger welcome-ollama [on\|off]` | Add a one-line summary of missed texts from a local Ollama (off by default) |
 
 ---
 

@@ -48,3 +48,29 @@ call moves to the phone's earpiece. Sit down again and it comes back to the lapt
 
 Nothing runs between calls. On by default. Laptop: **Settings → When you come and go**, or
 `penger walk-talk on|off` and `penger walk-talk-return on|off`.
+
+## Welcome back
+
+You come back from a 40 minute meeting and touch the keyboard. Instead of a pile of notifications,
+you get one card: "While you were away (40 min): 2 texts from Mum, a missed call from Ravi, 9
+notifications from Slack and Gmail." Buttons: **Open Texts** and **Call Ravi back** (the phone dials).
+
+- You are away from when the screen locks, or when your phone goes away while the laptop is
+  unlocked. You are back when you unlock, or when the phone comes near an unlocked laptop.
+- The card appears only if you were away for five minutes or more and something happened.
+- It is built from what already reaches the laptop: mirrored notifications (with **Mirror
+  notifications** on in the phone app) and calls (with **Calls on the laptop** on). Nothing new is
+  asked of the phone, and while you're away the laptop keeps only counters and names.
+- On a network you marked **Public**, the card names nobody.
+
+On by default: **Settings → When you come and go**, or `penger welcome on|off`.
+
+### A one-line summary from Ollama
+
+If you run [Ollama](https://ollama.com/) on the laptop, the card can add one sentence about what the
+texts you missed say. Switch on **Sum up missed texts with Ollama** or run `penger welcome-ollama on`.
+Penger asks the Ollama at `127.0.0.1:11434` only, after the card is already shown, and uses your first
+installed model. To pick one, write its name into the setting's file:
+`echo llama3.2 > ~/.config/penger/welcome-ollama-on`. Without Ollama, or if it doesn't answer, the
+card simply has no extra line. Only while this is on does the laptop keep the texts' words until you
+are back, and they never leave the laptop. Off by default.

@@ -25,6 +25,12 @@ def groups():
         flag_row("Bring the call back when I return",
                  "When you sit down again during the call, it moves back to the laptop.",
                  "walk-talk-return-off", on_when_present=False),
+        flag_row("Welcome back",
+                 "When you come back after five minutes or more, one card sums up the texts, missed calls and "
+                 "notifications you missed.", "welcome-off", on_when_present=False),
+        flag_row("Sum up missed texts with Ollama",
+                 "Adds one line about what the texts say, written by a model in a local Ollama on this laptop. "
+                 "Nothing leaves the laptop.", "welcome-ollama-on", on_when_present=True),
     ]
     for row in rows:
         group.add(row)
