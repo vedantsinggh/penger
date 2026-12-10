@@ -21,6 +21,19 @@ import time
 ECHO_SECONDS = 5  # a desktop change matching what we just wrote, this soon, is our own echo
 
 
+def timer(seconds, fn, context=None):
+    """Call fn on this thread's GLib loop after a delay; it repeats while fn returns True.
+
+    Not GLib.timeout_add: that attaches to the process-wide default context, which the service's
+    signal loop never runs. Cancel with .destroy() on the returned source.
+    """
+    from gi.repository import GLib
+    source = GLib.timeout_source_new(int(seconds * 1000))
+    source.set_callback(lambda *_: fn())
+    source.attach(context or GLib.MainContext.get_thread_default())
+    return source
+
+
 class Focus:
     def __init__(self, conf, desktop, publish, log=lambda *_: None):
         self._conf = conf
@@ -150,8 +163,9 @@ class FocusService:
         self.focus = Focus(conf, desktop, publish, log)
         self._settings_hooks = [self.focus.sync_setting_changed]
         self._connected_hooks = [self.focus.resend]
+        self._disconnected_hooks = []
         self._monitor = None
-        self._pending = 0
+        self._pending = None
 
     def start(self):
         from gi.repository import Gio
@@ -166,14 +180,16 @@ class FocusService:
     def on_phone_connected(self, hook):
         self._connected_hooks.append(hook)
 
+    def on_phone_disconnected(self, hook):
+        self._disconnected_hooks.append(hook)
+
     def _conf_changed(self, *_):
-        from gi.repository import GLib
         if self._pending:
             return
-        self._pending = GLib.timeout_add(300, self._settings_changed)  # one re-read per burst of writes
+        self._pending = timer(0.3, self._settings_changed, self.context)  # one re-read per burst of writes
 
     def _settings_changed(self):
-        self._pending = 0
+        self._pending = None
         for hook in self._settings_hooks:
             try:
                 hook()
@@ -200,6 +216,13 @@ class FocusService:
     def phone_connected(self):
         for hook in self._connected_hooks:
             self.call_soon(hook)
+
+    def phone_disconnected(self):
+        for hook in self._disconnected_hooks:
+            self.call_soon(hook)
+
+    def in_meeting(self):
+        return bool(self.focus.reasons.get("meeting"))
 
     def phone_dnd(self, on):
         self.call_soon(self.focus.phone_dnd_changed, on)

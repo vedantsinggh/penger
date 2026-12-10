@@ -46,6 +46,11 @@ fun FocusCard(resumeTick: Int) {
                     "notifications show on the laptop. Needs “Tell the laptop when I'm close” and Mirror notifications.",
             )
             FocusSwitch(
+                "In meetings", resumeTick, granted, Focus::meetingQuiet, Focus::setMeetingQuiet,
+                "While the laptop's camera or microphone is in use. Switch it on at the laptop too: " +
+                    "penger meeting on.",
+            )
+            FocusSwitch(
                 "Keep Do Not Disturb in step", resumeTick, granted, Focus::dndSync, Focus::setDndSync,
                 "Do Not Disturb here hides banners on the laptop; Do Not Disturb on the laptop quiets this phone. " +
                     "Reporting this phone's Do Not Disturb needs notification access.",

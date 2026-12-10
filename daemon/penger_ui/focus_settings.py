@@ -22,6 +22,10 @@ class FocusSettings:
                           "While your phone is beside the laptop and you are using it, the phone keeps quiet and "
                           "its notifications show here. Needs the phone's Bluetooth beacon.",
                           "desk-off", on_when_present=False))
+        self.add(flag_row("Quiet my phone in meetings",
+                          "While the camera or microphone is in use, the phone keeps quiet, and a call shows a "
+                          "“Reply: In a Meeting” button that texts the caller (needs Texts on the laptop).",
+                          "meeting-on", on_when_present=True))
 
     def add(self, row):
         self.group.add(row)

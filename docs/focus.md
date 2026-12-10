@@ -38,6 +38,21 @@ Switched on by default on both sides: on the laptop in **Settings → Quiet and 
 `penger desk on|off`, on the phone in the **Do Not Disturb with the laptop** card. The laptop checks
 every 10 seconds, and only while the phone is connected.
 
+## Meetings
+
+Off by default. Switch it on at the laptop in **Settings → Quiet and focus** or with
+`penger meeting on` (the phone's **In meetings** switch is on once Do Not Disturb access is allowed).
+
+While a program uses the laptop's **camera or microphone** for more than a few seconds, the phone
+goes into Do Not Disturb. It ends half a minute after the last one stops. When a call rings in the
+meantime, the laptop's call notification has a **Reply: In a Meeting** button: it declines the call
+and texts the caller "Sorry, I'm in a meeting. I'll call you back." from your phone (this needs
+**Texts on the laptop** on in the phone app).
+
+How it knows: PipeWire's `pw-dump --monitor` reports when a camera or microphone starts or stops
+being recorded from. It sleeps in between, and it runs only while this is switched on and the
+phone is connected. Nothing about what is recorded is read, only whether a device is running.
+
 ## Do Not Disturb in step
 
 On by default. Switch it on the laptop in **Settings → Quiet and focus**, or `penger dnd-sync on|off`.

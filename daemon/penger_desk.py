@@ -43,13 +43,13 @@ class Desk:
 
 def attach(service, presence, connected, idle_seconds=None, is_locked=None):
     """Drive the "desk" reason of a penger_focus.FocusService."""
-    from gi.repository import GLib
+    from penger_focus import timer
     if idle_seconds is None or is_locked is None:
         import penger_lock
         idle_seconds = idle_seconds or penger_lock.idle_seconds
         is_locked = is_locked or penger_lock.screen_is_locked
     desk = Desk(presence, idle_seconds, is_locked)
-    state = {"timer": 0}
+    state = {"timer": None}
 
     def wanted():
         return not (service.conf / "desk-off").exists() and connected()
@@ -59,13 +59,13 @@ def attach(service, presence, connected, idle_seconds=None, is_locked=None):
         service.focus.set_reason("desk", keep and desk.evaluate())
         if not keep:
             desk.active = False
-            state["timer"] = 0
+            state["timer"] = None
         return keep
 
     def kick():
         """A phone connected or a setting changed: check now, and keep checking while it matters."""
         if tick() and not state["timer"]:
-            state["timer"] = GLib.timeout_add_seconds(DESK_TICK, tick)
+            state["timer"] = timer(DESK_TICK, tick, service.context)
 
     service.on_settings_changed(kick)
     service.on_phone_connected(kick)

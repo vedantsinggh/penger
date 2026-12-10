@@ -29,5 +29,6 @@ def switch(label, flag_name, on_when_present, usage):
 
 COMMANDS = {
     "desk": switch("Desk mode (phone quiet while you work beside it)", "desk-off", False, "desk"),
+    "meeting": switch("Quieting the phone while the camera or microphone is in use", "meeting-on", True, "meeting"),
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
 }

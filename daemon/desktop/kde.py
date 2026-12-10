@@ -381,18 +381,21 @@ class KdeDesktop(DesktopEnvironment):
         except ImportError:
             return None
         import time
-        state = {"timer": 0}
+        state = {"timer": None}
+        context = GLib.MainContext.get_thread_default()  # the caller's loop: GLib.timeout_add would use the default one
 
         def report(*_):
             if state["timer"]:
-                GLib.source_remove(state["timer"])
-                state["timer"] = 0
+                state["timer"].destroy()
+                state["timer"] = None
             try:
                 until = plasma_dnd_until(PLASMA_NOTIFY_RC.read_text())
             except OSError:
                 until = None
             if until is not None and until > time.time():  # wake once, when it runs out
-                state["timer"] = GLib.timeout_add_seconds(int(min(until - time.time(), 86400)) + 1, report)
+                state["timer"] = GLib.timeout_source_new_seconds(int(min(until - time.time(), 86400)) + 1)
+                state["timer"].set_callback(report)
+                state["timer"].attach(context)
             on = self.get_dnd()
             if on is not None:
                 on_change(on)

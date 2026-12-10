@@ -23,6 +23,7 @@ CLI command: penger
   penger share-internet [on|off]    start a hotspot for the phone when it has no internet (default off)
   penger dnd-sync [on|off]          keep Do Not Disturb in step on the phone and the laptop (default on)
   penger desk [on|off]              phone quiet while you work beside it; notifications show here (default on)
+  penger meeting [on|off]           phone quiet while the camera or microphone is in use (default off)
   penger call <number>              dial a number from the phone
   penger wifi [share [ssid]]        list saved Wi-Fi networks, or send one (default: the current one) to the phone
   penger answer|decline|hangup      answer, decline or end the phone's current call
@@ -267,6 +268,8 @@ class Hub:
         with self._lock:
             self._listeners.discard(q)
             self._addresses.pop(q, None)
+        if FOCUS is not None:
+            FOCUS.phone_disconnected()
 
     def connected(self):
         with self._lock:
@@ -888,6 +891,8 @@ class CallNotice:
             summary, buttons = "On a call", ["hangup", "Hang up"]
         else:
             return
+        if state == "ringing" and number and FOCUS is not None and FOCUS.in_meeting():
+            buttons += ["meeting-reply", "Reply: In a Meeting"]  # see penger_meeting
         with self._lock:
             replaces = self._id
             reply = PHONE_NOTIFICATIONS._call(
@@ -911,9 +916,13 @@ class CallNotice:
     def action_invoked(self, desktop_id, button_id):
         with self._lock:
             mine = desktop_id == self._id and self._id != 0
-        if not mine or button_id not in ("answer", "decline", "hangup"):
+        if not mine or button_id not in ("answer", "decline", "hangup", "meeting-reply"):
             return False
-        HUB.publish({"type": "call", "value": json.dumps({"action": button_id})}, queue_offline=False)
+        action = "decline" if button_id == "meeting-reply" else button_id
+        HUB.publish({"type": "call", "value": json.dumps({"action": action})}, queue_offline=False)
+        if button_id == "meeting-reply":
+            import penger_meeting
+            threading.Thread(target=penger_meeting.reply_busy, args=(SMS, self._who[0]), daemon=True).start()
         return True
 
 
@@ -1731,6 +1740,8 @@ def start_focus(context):
     service.start()
     import penger_desk
     penger_desk.attach(service, presence=lambda: PRESENCE.snapshot() if PRESENCE else None, connected=HUB.connected)
+    import penger_meeting
+    penger_meeting.attach(service, connected=HUB.connected)
     FOCUS = service
 
 
