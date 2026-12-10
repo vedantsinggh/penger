@@ -54,7 +54,7 @@ def groups():
                  on_when_present=True),
         flag_row("Stand-up nudge",
                  "After 50 minutes at the laptop the phone suggests a break, and the reminder goes away once you "
-                 "have really walked off with the phone. Other lengths: penger standup <minutes>.",
+                 "have really walked off with the phone. Other lengths: penger standup &lt;minutes&gt;.",
                  "standup-on", on_when_present=True),
         flag_row("Reading mode",
                  "While the phone is right beside the laptop, the screen doesn't dim or lock by itself, for up to "
