@@ -1733,19 +1733,17 @@ def notes_signature():
         return None
 
 
-def notes_watch_loop():
-    """While the phone is connected, tell it to sync when the notes change here."""
-    while True:
-        time.sleep(NOTES_POLL_SECONDS)
-        try:
-            if not HUB.connected():
-                continue
-            signature = notes_signature()
-            if signature != NOTES_STATE["signature"]:
-                NOTES_STATE["signature"] = signature
-                HUB.publish({"type": "notes-changed", "value": ""}, queue_offline=False)
-        except Exception as e:  # never let a hiccup kill the loop
-            print(f"notes watch error: {e}", file=sys.stderr, flush=True)
+def notes_check():
+    """While the phone is connected, tell it to sync when the notes change here (every NOTES_POLL_SECONDS)."""
+    try:
+        if not HUB.connected():
+            return
+        signature = notes_signature()
+        if signature != NOTES_STATE["signature"]:
+            NOTES_STATE["signature"] = signature
+            HUB.publish({"type": "notes-changed", "value": ""}, queue_offline=False)
+    except Exception as e:  # never let a hiccup kill the loop
+        print(f"notes watch error: {e}", file=sys.stderr, flush=True)
 
 
 def status_snapshot():
@@ -1819,8 +1817,8 @@ def publish_mdns():
         return None
 
 
-def autolock_loop():
-    """Once a second, let penger_lock decide whether the phone has walked away."""
+def autolock_ticker():
+    """A tick for the one-second loop: let penger_lock decide whether the phone has walked away."""
     import penger_lock
     guard = penger_lock.AutoLock(
         presence=lambda: PRESENCE.snapshot() if PRESENCE else None,
@@ -1832,7 +1830,7 @@ def autolock_loop():
         suspend=penger_lock.suspend_now, minutes=lambda: penger_lock.suspend_minutes(CONF / "suspend-on"),
         busy=lambda: FOCUS is not None and FOCUS.in_meeting(),
         log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True))
-    while True:
+    def tick():
         MOMENTS.tick(PRESENCE.snapshot() if PRESENCE else None)  # changes only: see penger_moments
         try:  # arrive / leave for hooks and penger-phone-near.target, whether or not auto-lock is on
             EVENTS.presence_tick(PRESENCE.snapshot() if PRESENCE else None, HUB.connected())
@@ -1848,7 +1846,7 @@ def autolock_loop():
                 print(f"autolock error: {e}", file=sys.stderr, flush=True)
         else:
             guard.armed = False
-        time.sleep(1)
+    return tick
 
 
 def unlock_session():
@@ -1860,8 +1858,8 @@ def send_unlock_challenge(nonce_b64):
     HUB.publish({"type": "unlock-challenge", "value": nonce_b64}, queue_offline=False)
 
 
-def unlock_loop():
-    """Once a second, let penger_unlock decide whether to ask the phone to prove itself."""
+def unlock_ticker():
+    """A tick for the one-second loop: let penger_unlock decide whether to ask the phone to prove itself."""
     global UNLOCKER
     import penger_lock
     import penger_unlock
@@ -1869,13 +1867,13 @@ def unlock_loop():
         CONF, fingerprint(), presence=lambda: PRESENCE.snapshot() if PRESENCE else None,
         is_locked=penger_lock.screen_is_locked, idle_seconds=penger_lock.idle_seconds, do_unlock=unlock_session,
         send_challenge=send_unlock_challenge, log=lambda msg: print(f"unlock: {msg}", file=sys.stderr, flush=True))
-    while True:
+    def tick():
         try:
             if UNLOCKER.enabled():
                 UNLOCKER.tick()
         except Exception as e:
             print(f"unlock error: {e}", file=sys.stderr, flush=True)
-        time.sleep(1)
+    return tick
 
 
 def start_network(token):
@@ -1893,22 +1891,34 @@ def start_network(token):
 
 
 def presence_supervisor(token):
-    """Start or stop Bluetooth scanning as the user switches proximity on and off."""
+    """The service's one-second loop, on one thread: auto-lock, unlock and moments every second, the
+    Bluetooth listener started or stopped as proximity is switched every 5 seconds, and the notes
+    checked every NOTES_POLL_SECONDS while the phone is connected. One thread waking once a second
+    instead of four threads each waking on their own; every cadence is what it was."""
     global PRESENCE
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import penger_presence
-    threading.Thread(target=autolock_loop, daemon=True, name="autolock").start()
-    threading.Thread(target=unlock_loop, daemon=True, name="unlock").start()
+    autolock_tick, unlock_tick = autolock_ticker(), unlock_ticker()
+    second = 0
     while True:
-        wanted = proximity_enabled()
-        if wanted and PRESENCE is None:
-            PRESENCE = penger_presence.Presence(token)
-            PRESENCE.on_offline_request = lambda: NETWORK and NETWORK.phone_needs_internet()
-            PRESENCE.start()
-        elif not wanted and PRESENCE is not None:
-            PRESENCE.stop()
-            PRESENCE = None
-        time.sleep(5)
+        try:
+            if second % 5 == 0:
+                wanted = proximity_enabled()
+                if wanted and PRESENCE is None:
+                    PRESENCE = penger_presence.Presence(token)
+                    PRESENCE.on_offline_request = lambda: NETWORK and NETWORK.phone_needs_internet()
+                    PRESENCE.start()
+                elif not wanted and PRESENCE is not None:
+                    PRESENCE.stop()
+                    PRESENCE = None
+            autolock_tick()
+            unlock_tick()
+            if second % NOTES_POLL_SECONDS == 0 and second:
+                notes_check()
+        except Exception as e:  # never let a hiccup stop locking and unlocking
+            print(f"presence loop error: {e}", file=sys.stderr, flush=True)
+        second += 1
+        time.sleep(1)
 
 
 def start_focus(context):
@@ -1955,7 +1965,6 @@ def serve():
     watch_notification_actions()
     threading.Thread(target=presence_supervisor, args=(token,), daemon=True, name="presence-supervisor").start()
     start_network(token)
-    threading.Thread(target=notes_watch_loop, daemon=True, name="notes-watch").start()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(CERT, KEY)
