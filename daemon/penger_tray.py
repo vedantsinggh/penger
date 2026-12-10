@@ -116,6 +116,43 @@ DBUSMENU_XML = """<node>
 </node>"""
 
 
+
+# Penger the penguin, as a still picture for the tooltip: a few ellipses in 100 x 124 units, rasterised
+# once in plain Python (no Cairo, so the tray stays small) and kept.
+_SLATE, _CREAM, _CORAL = (0x2B, 0x34, 0x40), (0xF6, 0xEB, 0xD9), (0xFF, 0x8A, 0x65)
+_SHAPES = [(_CORAL, 37, 112, 10, 4.5), (_CORAL, 63, 112, 10, 4.5), (_SLATE, 50, 68, 34, 44),
+           (_CREAM, 50, 82, 22, 28), (_CREAM, 41, 51, 10.5, 11), (_CREAM, 59, 51, 10.5, 11),
+           (_SLATE, 41, 49, 3.8, 3.8), (_SLATE, 59, 49, 3.8, 3.8), (_CORAL, 50, 58.5, 6, 3.4)]
+_PIXMAP = []
+
+
+def penger_pixmap(size=32):
+    """(width, height, ARGB32 bytes) for the StatusNotifierItem tooltip."""
+    if _PIXMAP:
+        return _PIXMAP[0]
+    scale, data = 124.0 / size, bytearray()
+    offset = (size * scale - 100) / 2
+    for py in range(size):
+        for px in range(size):
+            hits = {}
+            for sy in (0.25, 0.75):
+                for sx in (0.25, 0.75):
+                    x, y = (px + sx) * scale - offset, (py + sy) * scale
+                    top = None
+                    for colour, cx, cy, rx, ry in _SHAPES:
+                        if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                            top = colour
+                    hits[top] = hits.get(top, 0) + 1
+            covered = 4 - hits.get(None, 0)
+            r = g = b = 0
+            for colour, n in hits.items():
+                if colour:
+                    r, g, b = r + colour[0] * n, g + colour[1] * n, b + colour[2] * n
+            data += bytes((covered * 255 // 4,) + ((r // covered, g // covered, b // covered) if covered else (0, 0, 0)))
+    _PIXMAP.append((size, size, bytes(data)))
+    return _PIXMAP[0]
+
+
 class PengerTray:
     def __init__(self, bus="session"):
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION) if bus == "session" else bus
@@ -322,7 +359,7 @@ class PengerTray:
             "OverlayIconName": GLib.Variant("s", ""),
             "AttentionIconName": GLib.Variant("s", ""),
             "AttentionMovieName": GLib.Variant("s", ""),
-            "ToolTip": GLib.Variant("(sa(iiay)ss)", ("phone-symbolic", [], "Penger", self.status_text())),
+            "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [penger_pixmap()], "Penger", self.status_text())),
             "ItemIsMenu": GLib.Variant("b", True),
             "Menu": GLib.Variant("o", "/MenuBar"),
         }.get(prop)
