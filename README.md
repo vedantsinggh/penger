@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/img/penger-mascot.png" alt="Penger the penguin in six moods: idle, waving, asleep, cheering, alert and busy" width="560">
+</p>
+
 # Penger
 
 **Your Android phone and your Linux laptop, working as one.** Texts, notifications, files, the
@@ -8,7 +12,7 @@ cloud, no server in between.
 Works on **KDE Plasma** and **GNOME**, on Wayland and X11, with **Android 10 or newer**.
 
 <p align="center">
-  <img src="docs/img/app-texts.png" alt="The Penger app on the laptop, showing a text conversation" width="820">
+  <img src="docs/img/app-home.png" alt="The Penger app's Home page: Penger, both batteries, quick actions, now playing, latest notifications, to-dos and today's numbers" width="560">
 </p>
 
 ---
@@ -21,7 +25,9 @@ away.
 
 | | |
 |---|---|
-| **Texts** | Read and answer your phone's SMS conversations from the laptop. |
+| **Home** | The app opens on Home: **Penger** the penguin, who waves when the phone connects, sleeps when it's away, looks alert on a call or a low battery and cheers when a file lands. Under him: both batteries, quick actions (send the clipboard, ring, take a photo, scan a page, a timer), what's playing, your latest phone notifications, your `@desk` to-dos and today's numbers (time at your desk, files moved, texts and replies, to-dos done, a day streak). The phone app has the same Home. |
+| **Command palette** | **Ctrl+K** in the app: type to jump to a page, run a quick action or flip any setting. |
+| **Texts**  | Read and answer your phone's SMS conversations from the laptop. |
 | **Notifications** | Phone notifications appear on the laptop with the sender's photo and their buttons. Reply right from the notification, or from the app's Notifications tab. Dismiss one on the phone and it disappears here too. |
 | **Notes and to-do lists** | Kept on both devices and editable on either, even when they're apart. They sync as soon as the phone connects. If the same note changed on both, you get both versions: nothing is ever lost. On the laptop they are plain Markdown files in `~/Notes/Penger`, so any editor works too. |
 | **Files** | Drag files onto the app, right-click **Send to Phone** in Dolphin or Files, or use the phone's Share sheet. Each side asks before saving (you can turn that off). Fast: tens of MB/s on a good Wi-Fi link. |
@@ -64,13 +70,23 @@ away.
 | **Reading mode** | With the phone right beside the laptop, the screen doesn't dim while you read; walk away and it locks as usual. Off by default: see [Around you](docs/around-you.md#reading-mode). |
 
 <p align="center">
-  <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
+  <img src="docs/img/app-texts.png" alt="Texts: a conversation" width="49%">
   <img src="docs/img/app-notifications.png" alt="Phone notifications with Reply buttons" width="49%">
 </p>
 <p align="center">
+  <img src="docs/img/app-notes.png" alt="Notes: a to-do list being edited" width="49%">
   <img src="docs/img/app-files.png" alt="Files: drop files to send them, and recent transfers" width="49%">
-  <img src="docs/img/app-settings.png" alt="Settings: pairing, proximity lock and unlock" width="49%">
 </p>
+<p align="center">
+  <img src="docs/img/app-settings.png" alt="Settings in six sections" width="49%">
+  <img src="docs/img/app-settings-search.png" alt="Settings search narrowing the list as you type" width="49%">
+</p>
+<p align="center">
+  <img src="docs/img/app-palette.png" alt="The Ctrl+K command palette" width="49%">
+  <img src="docs/img/app-home-light.png" alt="Home in the light theme" width="49%">
+</p>
+
+*Phone screenshots are coming soon. The phone app has the same Home, themes and grouped Settings.*
 
 ---
 
@@ -143,8 +159,18 @@ should photograph it.
 ### The app
 
 Open **Penger** from your app menu, or run `penger app`. The sidebar shows whether your phone is
-connected and has a **Ring** button. Tabs: **Texts**, **Notifications**, **Notes**, **Files**,
-**Clipboard**, **Calls** and **Settings**.
+connected and has a **Ring** button. Pages: **Home**, **Texts**, **Notifications**, **Notes**,
+**Files**, **Clipboard**, **Calls**, **Photos** and **Settings**.
+
+- **Home** is the first page: Penger, batteries, quick actions, now playing, latest notifications,
+  `@desk` to-dos and today's numbers. Tick a to-do right there.
+- **Ctrl+K** opens the command palette: start typing "files" or "hotspot" and press Enter to go to
+  a page, run an action or flip a switch.
+- **Settings** is grouped into six sections with a search field at the top, and holds the
+  **Accent colour** choice: **Penger** (coral, the default), **System accent** or **Ice**,
+  in light or dark to match your desktop.
+- **Stats** on Home are small daily counts kept in `~/.config/penger/stats.json` on the laptop
+  only. The counters reset at midnight, the streak carries on, and nothing leaves your devices.
 
 Settings holds only the laptop's own switches. The phone's switches live in the phone app; where a
 laptop feature needs one of them, the app says which. Closing the window quits the app (it uses
@@ -247,7 +273,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 
 | Where | What |
 |---|---|
-| `~/.config/penger` | The laptop's certificate, the pairing token and your settings |
+| `~/.config/penger` | The laptop's certificate, the pairing token, your settings and today's stats |
 | `~/Notes/Penger` | Your synced notes and to-do lists, as Markdown |
 | `~/Downloads/phone` | Files received from the phone |
 | `~/.cache/penger` | App icons and photos shown in notifications, and the last few full photos you opened from the phone |
