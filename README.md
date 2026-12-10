@@ -222,6 +222,7 @@ Everything is also a command, handy for keyboard shortcuts and scripts:
 | `penger left-behind [on\|off]` | Warn on the phone when you leave the laptop behind, away from Home (off by default). See [Around you](docs/around-you.md) |
 | `penger lastseen [on\|off]` | When and where the laptop last saw the phone (recording is on by default) |
 | `penger desk-todos [on\|off]` | Show `@desk` to-dos when you sit down at the laptop (on by default) |
+| `penger stats [--json]` | Today's numbers: desk minutes, files, texts, replies, to-dos done and your streak. Local only, reset at midnight |
 | `penger timezone [on\|off\|always]` | Follow the phone's time zone, asking first or always (off by default) |
 | `penger call-notes [on\|off]` | Open a caller's note in `People/` and log the call in it (off by default) |
 | `penger standup [on\|off\|<minutes>]` | Suggest a break after this long at the laptop (off by default) |

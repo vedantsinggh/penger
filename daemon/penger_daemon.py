@@ -478,6 +478,7 @@ class TransferLog:
         self._lock = threading.Lock()
         self._limit = limit
         self._items = {}  # key -> transfer, oldest first
+        self.on_done = []  # called with the direction when a transfer finishes (the daily stats)
 
     def record(self, key, direction, name, size, state):
         with self._lock:
@@ -488,9 +489,13 @@ class TransferLog:
                 self._items.pop(next(iter(self._items)))
 
     def update(self, key, state):
+        direction = None
         with self._lock:
             if key in self._items:
                 self._items[key] = {**self._items[key], "state": state, "time": time.time()}
+                direction = self._items[key]["direction"] if state == "done" else None
+        for fn in self.on_done if direction else ():
+            fn(direction)
 
     def snapshot(self):
         with self._lock:
@@ -1193,7 +1198,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("unknown op")
         except (ValueError, KeyError, TypeError):
             return self._json(400, {"ok": False, "error": "bad request"})
-        self._json(200, SMS.ask(request))
+        reply = SMS.ask(request)
+        if op == "send" and reply.get("ok"):
+            STATS.bump("texts_sent")
+        self._json(200, reply)
 
     def _sms_response(self):
         """Phone -> laptop: the answer to a text request."""
@@ -1625,6 +1633,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/push":  # laptop -> phone
             # a ring request is pointless minutes later, so it is never queued for a reconnect
             status = HUB.publish({"type": kind, "value": value}, queue_offline=(kind not in ("ring", "notif-action", "call", "timer")))
+            if kind == "notif-action" and status == "delivered" and '"text"' in value:
+                STATS.bump("replies")
             return self._json(200, {"ok": True, "status": status})
 
         if kind == "url":  # phone -> laptop
@@ -1704,6 +1714,17 @@ FEATURE_REQUESTS.update({"/v1/phone-files": penger_relay.local_only(lambda r: ph
                          "/v1/dav/data": lambda r: phone_files().handle_data(r),
                          "/v1/dav/pull": lambda r: phone_files().handle_pull(r)})
 DISCONNECT_HOOKS.append(lambda: _PHONE_FILES and _PHONE_FILES[0].phone_disconnected())
+import penger_stats  # noqa: E402  (today's numbers: desk time, files, texts, replies, to-dos, streak)
+STATS = penger_stats.Stats(CONF / "stats.json", idle_seconds=lambda: get_desktop().idle_seconds(),
+                           is_locked=lambda: MOMENTS.locked)
+TRANSFERS.on_done.append(lambda direction: STATS.bump("files_sent" if direction == "to-phone" else "files_received"))
+MOMENTS.on("presence-tick", STATS.on_tick)
+STATUS_HOOKS["stats"] = STATS.snapshot
+FEATURE_POSTS["/v1/stats/bump"] = lambda msg: {"ok": STATS.bump(str(msg.get("key")))}  # the app: a to-do ticked
+import atexit  # noqa: E402
+atexit.register(STATS.flush)
+import penger_tagged  # noqa: E402
+penger_tagged.TICKED.append(lambda: STATS.bump("todos_done"))
 import penger_around  # noqa: E402  (left behind, last seen, @desk and @out, time zone, call notes, stand-up, reading)
 AROUND = penger_around.Around(CONF, MOMENTS, EVENTS, HUB.publish, PHONE_NOTIFICATIONS._call, places=lambda: PLACES,
                               token=lambda: Handler.token, battery=BATTERY, connected=HUB.connected,

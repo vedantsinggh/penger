@@ -28,6 +28,9 @@ MAX_SHOWN = 5
 TAG = re.compile(r"(?<![\w@])@(desk|out)\b", re.I)
 
 
+TICKED = []  # called after a to-do is ticked off (the daily stats)
+
+
 def tagged(notes, tag):
     """[(note id, open item text)] for open checklist items carrying @tag, newest notes first."""
     import penger_notes
@@ -57,6 +60,8 @@ def tick_off(store, nid, text):
         if match and match.group(1) == " " and match.group(2).strip() == text:
             lines[i] = line.replace("[ ]", "[x]", 1)
             store.save(nid, note["title"], note["kind"], "".join(lines))
+            for fn in TICKED:
+                fn()
             return True
     return False
 
