@@ -107,6 +107,31 @@ class TestLaptopPlayers(unittest.TestCase):
         self.players.properties(":1.9", {"PlaybackStatus": "Playing", "Metadata": {"xesam:title": "Film"}})
         self.assertEqual(self.last()["title"], "Film")
 
+    def test_nothing_built_without_a_phone(self):
+        online = [False]
+        players = penger_remote.LaptopPlayers(self.conf, self.sent.append, art=lambda u: self.art_calls.append(u),
+                                              clock=self.clock, connected=lambda: online[0])
+        players.added(":1.5", "org.mpris.MediaPlayer2.spotify")
+        players.properties(":1.5", {"PlaybackStatus": "Playing", "Metadata": {"xesam:title": "Song",
+                                                                              "mpris:artUrl": "file:///tmp/a.jpg"}})
+        self.assertEqual((self.sent, self.art_calls), ([], []))  # no event, no cover decoded
+        online[0] = True
+        players.control({"action": "state"})  # what the phone asks when it connects
+        self.assertEqual(self.last()["title"], "Song")
+
+    def test_thumbnail_is_made_outside_the_service(self):
+        import base64
+        try:
+            import gi
+            gi.require_version("GdkPixbuf", "2.0")
+            from gi.repository import GdkPixbuf
+        except (ImportError, ValueError):
+            self.skipTest("no GdkPixbuf")
+        cover = self.conf / "cover.png"
+        GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 400, 400).savev(str(cover), "png", [], [])
+        data = base64.b64decode(penger_remote.thumbnail(cover.as_uri()))
+        self.assertEqual(data[:2], b"\xff\xd8")  # a JPEG
+
     def test_local_art_only(self):
         self.assertIsNone(penger_remote.thumbnail("https://example.com/cover.jpg"))
         self.assertIsNone(penger_remote.thumbnail("file:///nonexistent/cover.jpg"))

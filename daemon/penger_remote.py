@@ -63,12 +63,12 @@ def thumbnail(art_url):
         path = Path(unquote(urlparse(art_url).path))
         if not path.is_file() or path.stat().st_size > MAX_ART_FILE:
             return None
-        import gi
-        gi.require_version("GdkPixbuf", "2.0")
-        from gi.repository import GdkPixbuf  # only when a cover is actually sent
-        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), ART_PX, ART_PX, True)
-        ok, data = pixbuf.save_to_bufferv("jpeg", ["quality"], ["80"])
-        return base64.b64encode(data).decode() if ok else None
+        # Decoded in a short-lived child: GdkPixbuf and its loader threads would otherwise stay in the
+        # service for good (about 9 MB and two threads) after the first cover.
+        import subprocess
+        done = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().with_name("penger_imaging.py")),
+                               "thumb", str(path), str(ART_PX)], capture_output=True, text=True, timeout=10)
+        return (done.stdout.strip() or None) if done.returncode == 0 else None
     except Exception:  # not an image, unreadable, or no GdkPixbuf
         return None
 
@@ -81,9 +81,10 @@ class LaptopPlayers:
     everything else is plain state, so it can be tested without a bus.
     """
 
-    def __init__(self, conf, publish, art=thumbnail, clock=time.monotonic):
+    def __init__(self, conf, publish, art=thumbnail, clock=time.monotonic, connected=lambda: True):
         self._conf = conf
         self._publish = publish
+        self._connected = connected  # with no phone the event would be dropped: skip building it (and its cover)
         self._art = art
         self._clock = clock
         self._lock = threading.Lock()
@@ -180,8 +181,8 @@ class LaptopPlayers:
 
     def send(self, force=False):
         """Tell the phone, only if something it shows changed (the position moves by itself)."""
-        if not enabled(self._conf):
-            return
+        if not enabled(self._conf) or not self._connected():
+            return  # the phone asks for the state ("state") when it connects
         state = self.snapshot(with_art=False)
         key = {k: v for k, v in state.items() if k != "position"}
         with self._lock:
@@ -532,9 +533,9 @@ class PhonePlayer:
 class MediaRemote:
     """Both halves, as the service wires them: one loop hook and two phone endpoints."""
 
-    def __init__(self, conf, publish, save_image):
+    def __init__(self, conf, publish, save_image, connected=lambda: True):
         to_phone = lambda event: publish(event, queue_offline=False)  # stale by the time a phone reconnects
-        self.laptop = LaptopPlayers(conf, to_phone)
+        self.laptop = LaptopPlayers(conf, to_phone, connected=connected)
         self.phone = PhonePlayer(conf, to_phone, save_image)
 
     def loop_hook(self, context):

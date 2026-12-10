@@ -4,6 +4,7 @@ decoded photo (or an image library) in its memory.
 
   penger_imaging.py png <in> <out> [max_bytes]   convert to PNG, scaled down until it fits max_bytes
   penger_imaging.py scan <in> <out.jpg>           straighten a photographed page (needs python3-opencv)
+  penger_imaging.py thumb <in> <px>               a small JPEG of a cover, printed as base64
 
 Exit status 0 on success, 1 on failure; scan also exits 3 without OpenCV and 4 when it finds no page. Paths come from the service only, never from the phone.
 """
@@ -34,6 +35,19 @@ def to_png(source, target, max_bytes=PNG_LIMIT):
     with open(target, "wb") as out:
         out.write(data)
     return True
+
+
+def thumb(source, px):
+    """A JPEG at most px square, base64 on stdout: album art for the phone's media notification."""
+    import base64
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, px, px, True)
+    ok, data = pixbuf.save_to_bufferv("jpeg", ["quality"], ["80"])
+    if ok:
+        print(base64.b64encode(data).decode())
+    return 0 if ok else 1
 
 
 def order_corners(points):
@@ -91,6 +105,8 @@ def main(argv):
             return 0 if to_png(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else PNG_LIMIT) else 1
         if len(argv) == 3 and argv[0] == "scan":
             return scan(argv[1], argv[2])
+        if len(argv) == 3 and argv[0] == "thumb":
+            return thumb(argv[1], int(argv[2]))
     except Exception as e:  # unreadable image, missing library: the caller reports it
         print(f"imaging failed: {type(e).__name__}: {e}", file=sys.stderr)
         return 1

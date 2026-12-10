@@ -896,7 +896,7 @@ class PhoneNotifications:
 PHONE_NOTIFICATIONS = PhoneNotifications()
 
 import penger_remote  # noqa: E402
-REMOTE = penger_remote.MediaRemote(CONF, HUB.publish, PhoneNotifications.save_image)  # media remote, both ways
+REMOTE = penger_remote.MediaRemote(CONF, HUB.publish, PhoneNotifications.save_image, HUB.connected)  # media remote, both ways
 LOOP_HOOKS.append(REMOTE.loop_hook)
 DISCONNECT_HOOKS.append(REMOTE.phone_disconnected)
 import penger_live  # noqa: E402
