@@ -182,6 +182,7 @@ FOCUS = None                                 # the running penger_focus.FocusSer
 PLACES = None                                # penger_places.Places: Home / Trusted / Public by Wi-Fi network
 LOOP_HOOKS = []                              # called with the GLib context of the service's signal loop
 DISCONNECT_HOOKS = []                        # called when the last phone connection closes
+MOMENT_FEATURES = {}                         # features that follow MOMENTS (see penger_moments), once started
 
 
 def autolock_enabled():
@@ -338,6 +339,8 @@ BATTERY = penger_battery.Battery(CONF, publish=lambda e: HUB.publish(e, queue_of
                                  notify=lambda title, body: notify(title, body))
 import penger_media  # noqa: E402
 MEDIA = penger_media.MediaPauser(CONF)
+import penger_moments  # noqa: E402  (stdlib only; its features are imported when the signal loop starts)
+MOMENTS = penger_moments.Moments()
 
 
 class SmsRelay:
@@ -1579,6 +1582,7 @@ FEATURE_POSTS = {
     "/v1/laptop/ring": RING.request,
     **REMOTE.posts(),
     "/v1/live": LIVE.report,
+    "/v1/was-that-you": lambda msg: MOMENT_FEATURES["was_that_you"].answer(msg),
 }
 
 
@@ -1693,6 +1697,7 @@ def autolock_loop():
         busy=lambda: FOCUS is not None and FOCUS.in_meeting(),
         log=lambda msg: print(f"autolock: {msg}", file=sys.stderr, flush=True))
     while True:
+        MOMENTS.tick(PRESENCE.snapshot() if PRESENCE else None)  # changes only: see penger_moments
         if autolock_enabled():
             try:
                 if guard.tick() == "locked":
@@ -1784,9 +1789,16 @@ def start_focus(context):
     FOCUS = service
 
 
+def start_moments(context):
+    """"Was that you?" and the other features that follow presence, lock and phone moments (penger_moments)."""
+    MOMENT_FEATURES.update(penger_moments.start(
+        MOMENTS, context, CONF, HUB.publish, PHONE_NOTIFICATIONS._call, HUB.connected, get_desktop(), open_app))
+
+
 def serve():
     token = ensure_identity()
     LOOP_HOOKS.append(start_focus)
+    LOOP_HOOKS.append(start_moments)
     Handler.token = token
     mdns = publish_mdns()  # noqa: F841  (keep the reference alive)
 

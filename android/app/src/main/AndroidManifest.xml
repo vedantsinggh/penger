@@ -116,6 +116,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- "Was that you?": the Lock it now / It was me buttons -->
+        <receiver
+            android:name=".WasThatYouReceiver"
+            android:exported="false" />
+
         <!-- Opened from a notification button: reads the clipboard while focused, then closes -->
         <activity
             android:name=".ClipboardSendActivity"

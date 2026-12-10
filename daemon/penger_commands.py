@@ -64,4 +64,6 @@ COMMANDS = {
     "remote": switch("The media remote (the phone controls the laptop's music, and the laptop the phone's)",
                      "media-remote-off", False, "remote"),
     "dnd-sync": switch("Keeping Do Not Disturb in step with the phone", "dnd-sync-off", False, "dnd-sync"),
+    "was-that-you": switch("Asking on the phone when the laptop is unlocked while you're away", "was-that-you-off",
+                           False, "was-that-you"),
 }

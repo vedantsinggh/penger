@@ -189,6 +189,7 @@ class ListenerService : Service() {
                 "focus" -> Focus.onLaptop(applicationContext, value)
                 "media" -> MediaRemote.onLaptop(applicationContext, value)
                 "media-cmd" -> MediaRemote.command(value)
+                "was-that-you" -> WasThatYou.show(applicationContext, value)
                 "notif-action" -> runCatching {
                     val action = JSONObject(value)
                     NotificationMirrorService.invoke(
