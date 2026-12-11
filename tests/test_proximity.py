@@ -115,6 +115,23 @@ class TestNoFalseLock(unittest.TestCase):
         self.assertTrue(guard.armed)
         self.assertEqual(locked, [])
 
+    def test_phone_vanishing_from_beside_the_laptop_waits_longer(self):
+        """Seen: no reports at all for over a minute with the phone in hand beside the laptop."""
+        locked = []
+        reports = {"rssi": -66, "peak_rssi": -66, "seen_seconds_ago": 0.0}
+        guard = penger_lock.AutoLock(presence=lambda: dict(reports), is_locked=lambda: False,
+                                     idle_seconds=lambda: 120.0, lock=lambda: locked.append(True))
+        for t in range(10):
+            guard.tick(float(t))
+        for t in range(10, 200):  # silent for 190 s: the median and the peak are gone
+            reports.update(rssi=None, peak_rssi=None, seen_seconds_ago=float(t - 10))
+            guard.tick(float(t))
+        self.assertEqual(locked, [])
+        for t in range(200, 240):
+            reports.update(seen_seconds_ago=float(t - 10))
+            guard.tick(float(t))
+        self.assertEqual(locked, [True])  # three minutes of silence still locks
+
     def test_reading_the_screen_is_still_working(self):
         locked = []
         reports = {"rssi": -66, "seen_seconds_ago": 0.0}

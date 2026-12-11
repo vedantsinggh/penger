@@ -18,6 +18,9 @@ NEAR_DBM = -72            # stronger than this arms the lock (a phone beside the
 ARM_SECONDS = 5           # near for this long before auto-lock is armed
 LOCK_AFTER = 30           # away for this long before locking (the Settings page promises about half a minute)
 SILENCE_SECONDS = 60      # not heard at all for this long also counts as away (normal gaps reach ~27 s)
+SILENCE_AFTER_NEAR = 180  # ...but 3 minutes if it was last heard strong: walking away fades the signal first,
+                          # while a phone that vanishes from beside the laptop is the laptop's Wi-Fi/Bluetooth
+                          # chip missing it (seen on an Intel AX211 while streaming), not the phone leaving
 IDLE_BEFORE_LOCK = 30     # do not lock while the user has touched the machine within this many seconds
                           # (reading a page for 10 s is still working at the laptop)
 
@@ -29,6 +32,7 @@ class AutoLock:
         self.armed = False
         self._near_since = None
         self._away_since = None
+        self._last_peak = None  # the strongest reading when the phone was last heard
 
     def tick(self, now=None):
         """Call about once a second. Returns "locked" if it locked the screen this tick."""
@@ -41,6 +45,8 @@ class AutoLock:
         # away is judged on the strongest recent reading, not the median: a phone beside the laptop
         # fades to -90 dBm for a while, but one strong reading proves it is still here
         peak = snap.get("peak_rssi", rssi)
+        if peak is not None:
+            self._last_peak = peak
 
         # arming: the phone has to be close for a moment while we are unlocked
         if rssi is not None and rssi >= NEAR_DBM:
@@ -54,7 +60,8 @@ class AutoLock:
             return None
 
         weak = peak is not None and peak < LOCK_DBM
-        silent = seen_ago is None or seen_ago > SILENCE_SECONDS
+        quiet_for = SILENCE_AFTER_NEAR if self._last_peak is not None and self._last_peak >= NEAR_DBM else SILENCE_SECONDS
+        silent = seen_ago is None or seen_ago > quiet_for
         if weak or silent:
             self._away_since = self._away_since or now
         elif peak is not None and peak > RECOVER_DBM:
